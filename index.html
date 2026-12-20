@@ -112,6 +112,8 @@ h3.lbl{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#6b748
   <button data-cmd="italic" title="Kursiv"><i style="font-family:serif">K</i></button>
   <button data-cmd="underline" title="Unterstrichen"><u>U</u></button>
   <button data-cmd="strikeThrough" title="Durchgestrichen"><s>S</s></button>
+  <button id="bColor" title="Schriftfarbe"><span style="font-weight:700;border-bottom:4px solid #c00000;line-height:1.1;padding:0 2px">A</span></button>
+  <button id="bFont" title="Schriftart" style="font-family:Georgia,serif;font-size:14px">Schrift</button>
   <span class="sep"></span>
   <button data-jc="left" title="Linksbündig"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button>
   <button data-jc="center" title="Zentriert"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
@@ -660,15 +662,26 @@ function collect(node,out){
 function fmtOf(src,block,base){
   const cs=getComputedStyle(src);
   const b=(+cs.fontWeight||400)>=600,i=cs.fontStyle==='italic';
-  let u=false,s=false,run=null;
+  let u=false,s=false,run=null,color,font;
   for(let e=src;e&&e!==block;e=e.parentElement){
     const tg=e.tagName;
     if(tg==='U')u=true;if(tg==='S'||tg==='STRIKE'||tg==='DEL')s=true;
     const td=(e.style.textDecorationLine||e.style.textDecoration||'');
     if(td.includes('underline'))u=true;if(td.includes('line-through'))s=true;
-    if(!run&&e.dataset&&e.dataset.r)run=e.dataset.r;
+    const isRun=!!(e.dataset&&e.dataset.r);
+    // Farbe/Schrift: das innerste Element gewinnt; der Original-Run bedeutet „unverändert“
+    if(color===undefined){
+      if(tg==='FONT'&&e.getAttribute('color'))color=toHex(e.getAttribute('color'));
+      else if(e.style.color)color=isRun?null:toHex(e.style.color);
+    }
+    if(font===undefined){
+      if(tg==='FONT'&&e.getAttribute('face'))font=cleanFont(e.getAttribute('face'));
+      else if(e.style.fontFamily)font=isRun?null:cleanFont(e.style.fontFamily);
+    }
+    if(!run&&isRun)run=e.dataset.r;
   }
-  return {b,i,u,s,bBase:base.b,iBase:base.i,run,sig:[run,b,i,u,s].join('|')};
+  color=color||null;font=font||null;
+  return {b,i,u,s,color,font,bBase:base.b,iBase:base.i,run,sig:[run,b,i,u,s,color,font].join('|')};
 }
 function setToggle(rPr,name,want,baseVal){
   drop(rPr,name);
@@ -693,6 +706,8 @@ function makeRun(doc,f,text){
   const hadS=old&&(onOff(kid(old,'strike'))||onOff(kid(old,'dstrike')));
   if(f.s&&!hadS)putOrdered(rPr,mk(doc,'strike'),ORDER.rPr);
   if(!f.s&&hadS)drop(rPr,'strike','dstrike');
+  if(f.color){drop(rPr,'color');putOrdered(rPr,mk(doc,'color',{val:f.color}),ORDER.rPr);}
+  if(f.font){drop(rPr,'rFonts');putOrdered(rPr,mk(doc,'rFonts',{ascii:f.font,hAnsi:f.font,cs:f.font,eastAsia:f.font}),ORDER.rPr);}
   if(rPr.children.length)r.appendChild(rPr);
   for(const piece of text.split(/(\t|\n)/)){
     if(piece==='')continue;
@@ -803,6 +818,51 @@ function inlineCmd(c){
   const n=st.lastRange&&(st.lastRange.startContainer.nodeType===1?st.lastRange.startContainer:st.lastRange.startContainer.parentElement);
   const cc=n&&n.closest('[data-c]');if(cc)st.dirtyC.add(cc.dataset.c);
   st.changed=true;scheduleAutosave();
+}
+function toHex(c){
+  c=(c||'').trim();
+  let m=c.match(/^#?([0-9a-f]{6})$/i);if(m)return m[1].toUpperCase();
+  m=c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i);if(m)return (m[1]+m[1]+m[2]+m[2]+m[3]+m[3]).toUpperCase();
+  m=c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);if(m)return [m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,'0')).join('').toUpperCase();
+  return null;
+}
+function cleanFont(f){return (f||'').split(',')[0].replace(/["']/g,'').trim()||null;}
+const COLORS=[['000000','Schwarz'],['595959','Grau'],['C00000','Dunkelrot'],['FF0000','Rot'],['ED7D31','Orange'],['BF8F00','Gold'],['00B050','Grün'],['00703C','Dunkelgrün'],['00B0F0','Hellblau'],['0070C0','Blau'],['1F3864','Dunkelblau'],['7030A0','Lila']];
+const FONTS=['Calibri','Aptos','Arial','Verdana','Tahoma','Segoe UI','Times New Roman','Cambria','Georgia','Garamond','Courier New','Comic Sans MS'];
+function needSelection(){
+  if(!st.lastRange)return toast('Erst Text markieren'),false;
+  if(st.lastRange.collapsed)return toast('Bitte zuerst Text markieren'),false;
+  return true;
+}
+function applyInlineStyle(cmd,value,attr,cssProp){
+  restoreRange();
+  try{document.execCommand('styleWithCSS',false,false);}catch(e){}
+  document.execCommand(cmd,false,value);
+  // Innere Run-Formatierung darf die neue Farbe/Schrift nicht überdecken
+  const r=getSelection().rangeCount?getSelection().getRangeAt(0):st.lastRange;
+  const anc=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentElement;
+  const c=anc.closest('[data-c]')||anc;
+  c.querySelectorAll(`font[${attr}]`).forEach(f=>f.querySelectorAll('*').forEach(e=>{if(e.style[cssProp])e.style[cssProp]='';}));
+  if(c.dataset&&c.dataset.c)st.dirtyC.add(c.dataset.c);else markAllDirty();
+  st.lastRange=r.cloneRange();st.changed=true;scheduleAutosave();
+}
+function openColor(){
+  if(!needSelection())return;
+  const keep=st.lastRange.cloneRange();
+  const m=modal(`<h2>Schriftfarbe</h2><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${COLORS.map(([h,n])=>`<button data-col="${h}" style="height:56px;border-radius:12px;border:1px solid #ccd;background:#fff;cursor:pointer"><span style="display:block;width:26px;height:26px;border-radius:50%;margin:0 auto 3px;background:#${h}"></span><span style="font-size:11px">${n}</span></button>`).join('')}</div>
+  <label>Eigene Farbe</label><input type="color" id="colIn" value="#2B579A" style="width:100%;height:44px;border:1px solid #ccd;border-radius:10px">
+  <div class="row"><button data-close>Abbrechen</button><button class="pri" id="colOk">Eigene übernehmen</button></div>`);
+  const go=h=>{closeModal();st.lastRange=keep;applyInlineStyle('foreColor','#'+h,'color','color');};
+  m.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>go(b.dataset.col));
+  m.querySelector('#colOk').onclick=()=>go(m.querySelector('#colIn').value.slice(1).toUpperCase());
+}
+function openFont(){
+  if(!needSelection())return;
+  const keep=st.lastRange.cloneRange();
+  const m=modal(`<h2>Schriftart</h2><div class="menu">${FONTS.map(f=>`<button data-font="${f}" style="font-family:${fontCss(f)};font-size:18px">${f}</button>`).join('')}</div>
+  <p class="hint">Hinweis: Das Handy zeigt nicht jede Schrift an und nimmt dann eine ähnliche. In der gespeicherten Datei steht die gewählte Schrift – Word am PC zeigt sie richtig.</p>
+  <div class="row"><button data-close>Abbrechen</button></div>`);
+  m.querySelectorAll('[data-font]').forEach(b=>b.onclick=()=>{closeModal();st.lastRange=keep;applyInlineStyle('fontName',b.dataset.font,'face','fontFamily');});
 }
 function selectedBlocks(){
   const r=st.lastRange;if(!r)return [];
@@ -1265,6 +1325,8 @@ $('#toolbar').addEventListener('click',e=>{
   else if(b.dataset.indent)indent(+b.dataset.indent);
   else if(b.dataset.tbl)tableCmd(b.dataset.tbl);
   else if(b.id==='bFill')openFill();
+  else if(b.id==='bColor')openColor();
+  else if(b.id==='bFont')openFont();
   else if(b.id==='bTable'){
     if(!st.lastRange)return toast('Erst in den Text tippen');
     const keep=st.lastRange.cloneRange();
