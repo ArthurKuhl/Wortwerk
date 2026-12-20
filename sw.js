@@ -1,5 +1,5 @@
 // Wortwerk Service Worker – offline + „Teilen → Wortwerk“ (Android/Chrome)
-const VERSION = 'wortwerk-v2';
+const VERSION = 'wortwerk-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'];
 
@@ -29,6 +29,12 @@ self.addEventListener('fetch', e => {
   if (e.request.mode === 'navigate') {
     e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', cp)); return r; })
       .catch(() => caches.match('./index.html')));
+    return;
+  }
+  // Schriften von Google beim ersten Laden zwischenspeichern (danach offline verfügbar)
+  if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
+    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => {
+      const cp = res.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); return res; })));
     return;
   }
   e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));

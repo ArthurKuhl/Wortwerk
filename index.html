@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#2b579a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&family=Caladea:ital,wght@0,400;0,700;1,400;1,700&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=Arimo:ital,wght@0,400;0,700;1,400;1,700&family=Cousine:ital,wght@0,400;0,700;1,400;1,700&family=Gelasio:ital,wght@0,400;0,700;1,400;1,700&family=Comic+Neue:ital,wght@0,400;0,700;1,400;1,700&family=EB+Garamond:ital,wght@0,400;0,700;1,400;1,700&family=Noto+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
 :root{--blue:#2b579a;--blue2:#1e3f73;--bg:#e8ebf0;--line:#d3d8e0;--txt:#1d2330}
@@ -340,10 +341,15 @@ function pProps(list){
       }}}
   return o;
 }
+// Fürs Handy: frei verfügbare Ersatzschriften (gleiche Maße), damit man den Unterschied sieht.
+// In der Datei bleibt immer der echte Schriftname stehen.
+const FONT_ALT={Calibri:'Carlito',Cambria:'Caladea','Times New Roman':'Tinos',Times:'Tinos',Arial:'Arimo',Helvetica:'Arimo',
+  'Courier New':'Cousine',Courier:'Cousine',Georgia:'Gelasio','Comic Sans MS':'Comic Neue',Garamond:'EB Garamond',
+  Verdana:'Noto Sans',Tahoma:'Noto Sans','Segoe UI':'Noto Sans',Aptos:'Inter','Aptos Display':'Inter'};
 function fontCss(f){
-  const alt={Calibri:'Carlito',Cambria:'Caladea','Times New Roman':'Liberation Serif',Arial:'Liberation Sans'}[f];
-  const serif=/times|cambria|georgia|garamond|book|serif|roman/i.test(f);
-  return `"${f}"${alt?`,"${alt}"`:''},${serif?'serif':'sans-serif'}`;
+  const alt=FONT_ALT[f];
+  const gen=/courier|consolas|mono/i.test(f)?'monospace':/comic/i.test(f)?'cursive':/times|cambria|georgia|garamond|book|serif|roman/i.test(f)?'serif':'sans-serif';
+  return `"${f}"${alt?`,"${alt}"`:''},${gen}`;
 }
 function applyR(el,o){
   const s=el.style;
@@ -842,7 +848,7 @@ function applyInlineStyle(cmd,value,attr,cssProp){
   const r=getSelection().rangeCount?getSelection().getRangeAt(0):st.lastRange;
   const anc=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentElement;
   const c=anc.closest('[data-c]')||anc;
-  c.querySelectorAll(`font[${attr}]`).forEach(f=>f.querySelectorAll('*').forEach(e=>{if(e.style[cssProp])e.style[cssProp]='';}));
+  c.querySelectorAll(`font[${attr}]`).forEach(f=>{f.querySelectorAll('*').forEach(e=>{if(e.style[cssProp])e.style[cssProp]='';});if(attr==='face')f.style.fontFamily=fontCss(f.getAttribute('face'));});
   if(c.dataset&&c.dataset.c)st.dirtyC.add(c.dataset.c);else markAllDirty();
   st.lastRange=r.cloneRange();st.changed=true;scheduleAutosave();
 }
@@ -860,7 +866,7 @@ function openFont(){
   if(!needSelection())return;
   const keep=st.lastRange.cloneRange();
   const m=modal(`<h2>Schriftart</h2><div class="menu">${FONTS.map(f=>`<button data-font="${f}" style="font-family:${fontCss(f)};font-size:18px">${f}</button>`).join('')}</div>
-  <p class="hint">Hinweis: Das Handy zeigt nicht jede Schrift an und nimmt dann eine ähnliche. In der gespeicherten Datei steht die gewählte Schrift – Word am PC zeigt sie richtig.</p>
+  <p class="hint">Auf dem Handy zeigt Wortwerk eine gleich breite Ersatzschrift an (z.&nbsp;B. Arimo statt Arial). In der Datei steht die echte Schrift – Word am PC zeigt sie richtig.</p>
   <div class="row"><button data-close>Abbrechen</button></div>`);
   m.querySelectorAll('[data-font]').forEach(b=>b.onclick=()=>{closeModal();st.lastRange=keep;applyInlineStyle('fontName',b.dataset.font,'face','fontFamily');});
 }
