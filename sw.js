@@ -1,5 +1,5 @@
 // Wortwerk Service Worker – offline + „Teilen → Wortwerk“ (Android/Chrome)
-const VERSION = 'wortwerk-v3';
+const VERSION = 'wortwerk-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'];
 
