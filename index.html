@@ -91,6 +91,11 @@ body.finding .toolbar{display:none}
 ::highlight(ww-cur){background-color:#ff9632;color:#000}
 .toolbar button.off{opacity:.35}
 .body img{cursor:pointer}
+.cmt{display:inline-block;cursor:pointer;font-size:.8em;vertical-align:super;line-height:1;padding:0 1px;filter:saturate(1.2)}
+.card{position:relative}
+.card .del{position:absolute;top:4px;right:6px;border:0;background:none;font-size:16px;color:#99a;cursor:pointer;padding:4px}
+.cmtbox{background:#fff8e1;border:1px solid #f0d58a;border-radius:10px;padding:10px 12px;margin:8px 0;white-space:pre-wrap}
+.cmtbox small{display:block;color:#7a6a2c;margin-bottom:4px}
 .page.pv{max-width:none!important;flex:none}
 .pgline{position:absolute;left:0;right:0;height:0;border-top:2px dashed #8fa3c8;pointer-events:none;z-index:2}
 .pgline span{position:absolute;right:6px;top:-18px;font:11px system-ui,sans-serif;color:#6b7da3;background:#fff;padding:0 4px}
@@ -139,6 +144,8 @@ body.finding .toolbar{display:none}
   <button data-cmd="italic" title="Kursiv"><i style="font-family:serif">K</i></button>
   <button data-cmd="underline" title="Unterstrichen"><u>U</u></button>
   <button data-cmd="strikeThrough" title="Durchgestrichen"><s>S</s></button>
+  <button data-cmd="superscript" title="Hochgestellt" style="font-size:14px">x²</button>
+  <button data-cmd="subscript" title="Tiefgestellt" style="font-size:14px">x₂</button>
   <button id="bColor" title="Schriftfarbe"><span style="font-weight:700;border-bottom:4px solid #c00000;line-height:1.1;padding:0 2px">A</span></button>
   <button id="bFont" title="Schriftart" style="font-family:Georgia,serif;font-size:14px">Schrift</button>
   <button id="bSize" title="Schriftgröße" style="font-size:13px">Größe</button>
@@ -161,9 +168,11 @@ body.finding .toolbar{display:none}
   <button class="tbl-only" data-tbl="rowDel" title="Zeile löschen">Zeile－</button>
   <button class="tbl-only" data-tbl="colAdd" title="Spalte rechts einfügen">Spalte＋</button>
   <button class="tbl-only" data-tbl="colDel" title="Spalte löschen">Spalte－</button>
+  <button class="tbl-only" id="bCell" title="Zelle verbinden, Farbe …">Zelle…</button>
   <span class="sep"></span>
   <button id="bPgBr" title="Seitenumbruch einfügen" style="font-size:12px;line-height:1.05">Neue<br>Seite</button>
   <button id="bImg" title="Bild einfügen"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 18l5-5 3 3 3-4 5 6"/></svg></button>
+  <button id="bCmt" title="Kommentar hinzufügen"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></button>
   <button id="bFill" title="Platzhalter ausfüllen" style="font-size:13px;font-weight:700">{{…}}</button>
 </div>
 
@@ -175,6 +184,7 @@ body.finding .toolbar{display:none}
     <button id="bOpen">📂 Datei öffnen</button>
     <button id="bNewBlank" class="alt">＋ Leeres Dokument</button>
   </div>
+  <div id="myTplBox" style="display:none"><h3 class="lbl">Meine Vorlagen</h3><div class="cards" id="myTpl"></div></div>
   <h3 class="lbl">Vorlagen</h3>
   <div class="cards" id="tplCards"></div>
 </main>
@@ -206,7 +216,8 @@ const REL={
   header:'http://schemas.openxmlformats.org/officeDocument/2006/relationships/header',
   footer:'http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer',
   image:'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image',
-  link:'http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink'
+  link:'http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink',
+  comments:'http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments'
 };
 const DOCX_MIME='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
@@ -279,7 +290,7 @@ async function openDocx(buf,name){
   let zip;
   try{zip=await JSZip.loadAsync(buf);}catch(e){
     toast(/\.doc$/i.test(name)?'Alte .doc-Dateien gehen nicht – bitte als .docx speichern':'Datei ist keine gültige .docx');return;}
-  Object.assign(st,{zip,name,parts:{},touched:new Set(),media:{},changed:false,theme:{},undo:[],redo:[],lastRange:null,linkRels:{}});
+  Object.assign(st,{zip,name,parts:{},touched:new Set(),media:{},changed:false,theme:{},undo:[],redo:[],lastRange:null,linkRels:{},comPath:null});
   if(typeof closeFind==='function')closeFind();
   for(const u of Object.values(st.media))URL.revokeObjectURL(u);
   try{
@@ -292,6 +303,8 @@ async function openDocx(buf,name){
     st.stylesPath=sR?sR.target:null;st.numPath=nR?nR.target:null;
     if(sR)await loadPart(sR.target);
     if(nR)await loadPart(nR.target);
+    const cR=relOfType(main.rels,REL.comments);st.comPath=cR?cR.target:null;
+    if(cR)await loadPart(cR.target);
     if(tR&&st.zip.file(tR.target)){
       const td=parseXml(await st.zip.file(tR.target).async('string'));
       const g=(n)=>{const e=td.getElementsByTagNameNS(A,n)[0];const l=e&&e.getElementsByTagNameNS(A,'latin')[0];return l?l.getAttribute('typeface'):null;};
@@ -547,6 +560,7 @@ function runSpan(r){
       case 'sym':{const ch=wa(c,'char');sp.appendChild(document.createTextNode(ch?bulletChar(String.fromCharCode(parseInt(ch,16))):'?'));break;}
       case 'instrText':{const s=document.createElement('span');s.className='fieldcode';s.textContent=c.textContent;sp.appendChild(s);break;}
       case 'footnoteReference':case 'endnoteReference':{const s=document.createElement('sup');s.textContent=wa(c,'id');sp.appendChild(s);break;}
+      case 'commentReference':{const s=document.createElement('span');s.className='cmt';s.textContent='💬';s.dataset.cid=wa(c,'id');sp.appendChild(s);break;}
       case 'drawing':case 'pict':case 'object':sp.appendChild(graphic(c,r));break;
     }
   }
@@ -711,7 +725,7 @@ function collect(node,out){
 function fmtOf(src,block,base){
   const cs=getComputedStyle(src);
   const b=(+cs.fontWeight||400)>=600,i=cs.fontStyle==='italic';
-  let u=false,s=false,run=null,color,font,sz,hl,link=null;
+  let u=false,s=false,run=null,color,font,sz,hl,link=null,va;
   for(let e=src;e&&e!==block;e=e.parentElement){
     const tg=e.tagName;
     if(tg==='U')u=true;if(tg==='S'||tg==='STRIKE'||tg==='DEL')s=true;
@@ -737,10 +751,14 @@ function fmtOf(src,block,base){
       else if(isRun&&e.style.backgroundColor)hl=null;
     }
     if(!link&&tg==='A'&&e.getAttribute('href'))link=e.getAttribute('href');
+    if(va===undefined){
+      if(tg==='SUP')va='superscript';else if(tg==='SUB')va='subscript';
+      else if(e.style.verticalAlign){const v=e.style.verticalAlign;va=isRun?null:(v==='super'?'superscript':v==='sub'?'subscript':'baseline');}
+    }
     if(!run&&isRun)run=e.dataset.r;
   }
-  color=color||null;font=font||null;sz=sz||null;hl=hl||null;
-  return {b,i,u,s,color,font,sz,hl,link,bBase:base.b,iBase:base.i,run,sig:[run,b,i,u,s,color,font,sz,hl,link].join('|')};
+  color=color||null;font=font||null;sz=sz||null;hl=hl||null;va=va||null;
+  return {b,i,u,s,color,font,sz,hl,link,va,bBase:base.b,iBase:base.i,run,sig:[run,b,i,u,s,color,font,sz,hl,link,va].join('|')};
 }
 function setToggle(rPr,name,want,baseVal){
   drop(rPr,name);
@@ -767,6 +785,7 @@ function makeRun(doc,f,text){
   if(!f.s&&hadS)drop(rPr,'strike','dstrike');
   if(f.color){drop(rPr,'color');putOrdered(rPr,mk(doc,'color',{val:f.color}),ORDER.rPr);}
   if(f.sz){drop(rPr,'sz','szCs');const v=''+Math.round(f.sz*2);putOrdered(rPr,mk(doc,'sz',{val:v}),ORDER.rPr);putOrdered(rPr,mk(doc,'szCs',{val:v}),ORDER.rPr);}
+  if(f.va){drop(rPr,'vertAlign');if(f.va!=='baseline')putOrdered(rPr,mk(doc,'vertAlign',{val:f.va}),ORDER.rPr);}
   if(f.hl){drop(rPr,'highlight','shd');if(f.hl!=='none')putOrdered(rPr,mk(doc,'highlight',{val:f.hl}),ORDER.rPr);}
   if(f.link){if(!f.color&&!kid(rPr,'color'))putOrdered(rPr,mk(doc,'color',{val:'0563C1'}),ORDER.rPr);if(!kid(rPr,'u'))putOrdered(rPr,mk(doc,'u',{val:'single'}),ORDER.rPr);}
   if(f.font){drop(rPr,'rFonts');putOrdered(rPr,mk(doc,'rFonts',{ascii:f.font,hAnsi:f.font,cs:f.font,eastAsia:f.font}),ORDER.rPr);}
@@ -960,7 +979,7 @@ function openSize(){
 
 /* ---------- Rückgängig / Wiederholen ---------- */
 st.undo=[];st.redo=[];let lastTypeT=0;
-function undoParts(){const s=new Set(textParts());if(st.stylesPath)s.add(st.stylesPath);if(st.numPath)s.add(st.numPath);return [...s].filter(p=>st.parts[p]&&st.parts[p].doc);}
+function undoParts(){const s=new Set(textParts());if(st.stylesPath)s.add(st.stylesPath);if(st.numPath)s.add(st.numPath);if(st.comPath)s.add(st.comPath);return [...s].filter(p=>st.parts[p]&&st.parts[p].doc);}
 function snapshot(){markAllDirty();syncAll();const ser=new XMLSerializer();const o={};for(const p of undoParts())o[p]=ser.serializeToString(st.parts[p].doc);return o;}
 function sameSnap(a,b){if(!a||!b)return false;const ka=Object.keys(a);return ka.length===Object.keys(b).length&&ka.every(k=>a[k]===b[k]);}
 function pushUndo(){
@@ -1414,6 +1433,220 @@ function showStats(){
   modal(`<h2>Statistik</h2><div class="stat"><span>Wörter</span><b>${f(words)}</b><span>Zeichen mit Leerzeichen</span><b>${f(chars)}</b><span>Zeichen ohne Leerzeichen</span><b>${f(noSp)}</b><span>Absätze</span><b>${f(paras)}</b><span>Seiten</span><b>${st.pageCount?'≈ '+st.pageCount:'<small style="font-weight:400">in der Seitenansicht</small>'}</b></div>
   <p class="hint">Gezählt wird der Haupttext ohne Kopf- und Fußzeile.</p><div class="row"><button class="pri" data-close>OK</button></div>`);
 }
+
+/* ---------- Kommentare ---------- */
+const CT_CMT='application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml';
+function ensureComments(){
+  if(st.comPath&&st.parts[st.comPath])return st.parts[st.comPath].doc;
+  const path=st.main.replace(/[^/]+$/,'')+'comments.xml';
+  const doc=parseXml(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments xmlns:w="${W}" xmlns:r="${RNS}"/>`);
+  st.parts[path]={doc,rels:{}};st.comPath=path;touch(path);
+  addRel(st.main,REL.comments,'comments.xml');
+  const cd=st.parts['[Content_Types].xml'].doc;const o=cd.createElementNS(CTNS,'Override');o.setAttribute('PartName','/'+path);o.setAttribute('ContentType',CT_CMT);cd.documentElement.appendChild(o);touch('[Content_Types].xml');
+  return doc;
+}
+function commentEl(id){const d=st.comPath&&st.parts[st.comPath]&&st.parts[st.comPath].doc;if(!d)return null;return [...d.getElementsByTagNameNS(W,'comment')].find(c=>wa(c,'id')===String(id))||null;}
+function commentText(c){return kids(c,'p').map(p=>[...p.getElementsByTagNameNS(W,'t')].map(t=>t.textContent).join('')).join('\n');}
+function openAddComment(){
+  if(!needSelection())return;
+  const keep=st.lastRange.cloneRange();
+  const n=keep.startContainer.nodeType===1?keep.startContainer:keep.startContainer.parentElement;
+  const c1=n.closest('[data-c]');const n2=keep.endContainer.nodeType===1?keep.endContainer:keep.endContainer.parentElement;
+  if(!c1||c1!==n2.closest('[data-c]')||st.contPart.get(c1.dataset.c)!==st.main)return toast('Kommentare bitte innerhalb eines Textbereichs markieren');
+  const m=modal(`<h2>Kommentar</h2><p class="hint">Zu: „${esc(keep.toString().slice(0,70))}“</p><label>Dein Name</label><input type="text" id="cmA" value="${esc(lsGet('ww_autor')||'')}"><label>Kommentar</label><textarea id="cmT" rows="4" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px"></textarea>
+  <div class="row"><button data-close>Abbrechen</button><button class="pri" id="cmOk">Hinzufügen</button></div>`);
+  setTimeout(()=>m.querySelector('#cmT').focus(),50);
+  m.querySelector('#cmOk').onclick=()=>{
+    const txt=m.querySelector('#cmT').value.trim();if(!txt)return toast('Bitte Text eingeben');
+    const au=m.querySelector('#cmA').value.trim()||'Ich';lsSet('ww_autor',au);
+    closeModal();pushUndo();
+    const cdoc=ensureComments();let id=0;for(const c of cdoc.getElementsByTagNameNS(W,'comment'))id=Math.max(id,+wa(c,'id')+1);
+    const d=st.parts[st.main].doc;
+    for(const x of d.getElementsByTagNameNS(W,'commentRangeStart'))id=Math.max(id,+wa(x,'id')+1);
+    const ce=mk(cdoc,'comment',{id:''+id,author:au,date:new Date().toISOString().replace(/\.\d+Z$/,'Z'),initials:au.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()});
+    txt.split('\n').forEach(line=>{const p=mk(cdoc,'p');const r=mk(cdoc,'r');const t=mk(cdoc,'t');t.setAttributeNS(XMLNS_XML,'xml:space','preserve');t.textContent=line;r.appendChild(t);p.appendChild(r);ce.appendChild(p);});
+    cdoc.documentElement.appendChild(ce);touch(st.comPath);
+    // Markierungen als Platzhalter-Elemente in den Text setzen; beim Abgleich landen sie in der XML
+    const rs=mk(d,'commentRangeStart',{id:''+id}),re=mk(d,'commentRangeEnd',{id:''+id});
+    const rr=mk(d,'r');rr.appendChild(mk(d,'commentReference',{id:''+id}));
+    const atom=node=>{const sp=document.createElement('span');sp.className='atom';sp.contentEditable='false';sp.dataset.a=nodeKey(st.atomMap,node);return sp;};
+    const endR=keep.cloneRange();endR.collapse(false);endR.insertNode(atom(rr));endR.insertNode(atom(re));
+    const stR=keep.cloneRange();stR.collapse(true);stR.insertNode(atom(rs));
+    st.dirtyC.add(c1.dataset.c);markAllDirty();syncAll();render();scheduleAutosave();toast('Kommentar hinzugefügt');
+  };
+}
+function showComment(id){
+  const c=commentEl(id);if(!c)return toast('Kommentar nicht gefunden');
+  const dt=wa(c,'date');const when=dt?new Date(dt).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  const m=modal(`<h2>Kommentar</h2><div class="cmtbox"><small>${esc(wa(c,'author')||'Unbekannt')}${when?' · '+when:''}</small>${esc(commentText(c))}</div>
+  <div class="row"><button id="cmDel" style="color:#c0392b">🗑 Löschen</button><button class="pri" data-close>Schließen</button></div>`);
+  m.querySelector('#cmDel').onclick=()=>{
+    pushUndo();c.parentNode.removeChild(c);touch(st.comPath);
+    for(const part of textParts()){const d=st.parts[part].doc;
+      for(const n of ['commentRangeStart','commentRangeEnd'])[...d.getElementsByTagNameNS(W,n)].filter(x=>wa(x,'id')===String(id)).forEach(x=>{x.parentNode.removeChild(x);touch(part);});
+      [...d.getElementsByTagNameNS(W,'commentReference')].filter(x=>wa(x,'id')===String(id)).forEach(x=>{const r=x.parentNode;r.removeChild(x);if(r.localName==='r'&&![...r.children].some(k=>k.localName!=='rPr'))r.parentNode.removeChild(r);touch(part);});
+    }
+    closeModal();render();scheduleAutosave();toast('Kommentar gelöscht');
+  };
+}
+function listComments(){
+  markAllDirty();syncAll();
+  const d=st.comPath&&st.parts[st.comPath]&&st.parts[st.comPath].doc;
+  const cs=d?[...d.getElementsByTagNameNS(W,'comment')]:[];
+  modal(`<h2>Kommentare (${cs.length})</h2>${cs.length?cs.map(c=>`<div class="cmtbox" data-cid="${esc(wa(c,'id'))}" style="cursor:pointer"><small>${esc(wa(c,'author')||'')}</small>${esc(commentText(c))}</div>`).join(''):'<p class="hint">Keine Kommentare. Text markieren und auf das Sprechblasen-Symbol tippen, um einen hinzuzufügen.</p>'}
+  <div class="row"><button class="pri" data-close>Schließen</button></div>`).querySelectorAll('[data-cid]').forEach(b=>b.onclick=()=>{
+    const ic=root.querySelector(`.cmt[data-cid="${b.dataset.cid}"]`);closeModal();
+    if(ic){ic.scrollIntoView({block:'center',behavior:'smooth'});ic.animate([{transform:'scale(2.2)'},{transform:'scale(1)'}],{duration:700});}
+  });
+}
+root.addEventListener('click',e=>{const c=e.target.closest('.cmt');if(c){e.preventDefault();e.stopPropagation();showComment(c.dataset.cid);}},true);
+
+/* ---------- Zellen: verbinden, teilen, Farbe ---------- */
+const gs=tc=>+(val(kid(kid(tc,'tcPr'),'gridSpan'))||1);
+function ensureTcPr(tc){let p=kid(tc,'tcPr');if(!p){p=mk(tc.ownerDocument,'tcPr');tc.insertBefore(p,tc.firstChild);}return p;}
+const TCPR=['cnfStyle','tcW','gridSpan','hMerge','vMerge','tcBorders','shd','noWrap','tcMar','textDirection','tcFitText','vAlign','hideMark'];
+function colOf(tc){let c=0;for(const x of kids(tc.parentNode,'tc')){if(x===tc)return c;c+=gs(x);}return c;}
+function cellAtCol(tr,col){let c=0;for(const x of kids(tr,'tc')){if(c===col)return x;c+=gs(x);}return null;}
+const isCont=tc=>{const v=kid(kid(tc,'tcPr'),'vMerge');return !!v&&val(v)!=='restart';};
+function moveContent(from,to){
+  const ps=kids(from,'p').filter(p=>paraTs(p).some(t=>t.textContent.trim()));
+  for(const p of ps)to.appendChild(p);
+  for(const c of [...from.children])if(c.localName!=='tcPr')from.removeChild(c);
+  from.appendChild(mk(from.ownerDocument,'p'));
+  // Leere Absätze am Ende des Ziels aufräumen, falls Inhalt dazukam
+  if(ps.length){const own=kids(to,'p');if(own.length>ps.length&&!paraTs(own[0]).some(t=>t.textContent.trim())&&own[0]!==ps[0])to.removeChild(own[0]);}
+}
+function setTcW(tc,add){const w=kid(kid(tc,'tcPr'),'tcW');if(w&&wa(w,'type')==='dxa')w.setAttributeNS(W,'w:w',''+(+wa(w,'w')+add));}
+function cellOp(kind,tc,arg){
+  const doc=tc.ownerDocument;const tr=tc.parentNode;const tbl=tr.parentNode;const col=colOf(tc);
+  if(kind==='right'){
+    const nx=kids(tr,'tc')[kids(tr,'tc').indexOf(tc)+1];if(!nx)return toast('Rechts ist keine Zelle mehr'),false;
+    const pr=ensureTcPr(tc);const span=gs(tc)+gs(nx);
+    const w2=kid(kid(nx,'tcPr'),'tcW');if(w2&&wa(w2,'type')==='dxa')setTcW(tc,+wa(w2,'w'));
+    moveContent(nx,tc);tr.removeChild(nx);
+    putOrdered(pr,mk(doc,'gridSpan',{val:''+span}),TCPR);return true;
+  }
+  if(kind==='down'){
+    let r=tr.nextElementSibling;
+    while(r&&r.localName==='tr'){const c=cellAtCol(r,col);if(c&&isCont(c))r=r.nextElementSibling;else break;}
+    if(!r||r.localName!=='tr')return toast('Darunter ist keine Zeile mehr'),false;
+    const below=cellAtCol(r,col);if(!below||gs(below)!==gs(tc))return toast('Zelle darunter hat eine andere Breite'),false;
+    putOrdered(ensureTcPr(tc),mk(doc,'vMerge',{val:'restart'}),TCPR);
+    moveContent(below,tc);putOrdered(ensureTcPr(below),mk(doc,'vMerge'),TCPR);return true;
+  }
+  if(kind==='split'){
+    let did=false;const pr=ensureTcPr(tc);
+    const v=kid(pr,'vMerge');
+    if(v){pr.removeChild(v);let r=tr.nextElementSibling;while(r&&r.localName==='tr'){const c=cellAtCol(r,col);if(c&&isCont(c)){drop(kid(c,'tcPr'),'vMerge');r=r.nextElementSibling;}else break;}did=true;}
+    const span=gs(tc);
+    if(span>1){
+      drop(pr,'gridSpan');const w=kid(pr,'tcW');let each=0;if(w&&wa(w,'type')==='dxa'){each=Math.floor(+wa(w,'w')/span);w.setAttributeNS(W,'w:w',''+each);}
+      let ref=tc;for(let i=1;i<span;i++){const n=mk(doc,'tc');const np=mk(doc,'tcPr');if(each)np.appendChild(mk(doc,'tcW',{w:''+each,type:'dxa'}));const sh=kid(pr,'shd');if(sh)np.appendChild(sh.cloneNode(true));n.appendChild(np);n.appendChild(mk(doc,'p'));tr.insertBefore(n,ref.nextSibling);ref=n;}
+      did=true;
+    }
+    if(!did)toast('Diese Zelle ist nicht verbunden');return did;
+  }
+  if(kind==='color'){
+    const cells=[tc];
+    let r=tr.nextElementSibling;while(r&&r.localName==='tr'){const c=cellAtCol(r,col);if(c&&isCont(c)){cells.push(c);r=r.nextElementSibling;}else break;}
+    for(const c of cells){const pr=ensureTcPr(c);drop(pr,'shd');if(arg)putOrdered(pr,mk(doc,'shd',{val:'clear',color:'auto',fill:arg}),TCPR);}
+    return true;
+  }
+  if(kind==='rowColor'){
+    for(const c of kids(tr,'tc')){const pr=ensureTcPr(c);drop(pr,'shd');if(arg)putOrdered(pr,mk(doc,'shd',{val:'clear',color:'auto',fill:arg}),TCPR);}return true;
+  }
+  if(kind==='delTable'){const p=mk(doc,'p');tbl.parentNode.insertBefore(p,tbl);tbl.parentNode.removeChild(tbl);return true;}
+}
+const CELL_COLORS=[['D9E2F3','Hellblau'],['E2EFD9','Hellgrün'],['FFF2CC','Hellgelb'],['FBE4D5','Apricot'],['EDEDED','Hellgrau'],['F4CCCC','Rosa'],['BDD6EE','Blau'],['A8D08D','Grün']];
+function openCell(){
+  const tc0=currentCell();if(!tc0)return toast('Erst in eine Tabellenzelle tippen');
+  const m=modal(`<h2>Zelle</h2><div class="menu">
+    <button data-op="right">⇥ Mit rechter Zelle verbinden</button>
+    <button data-op="down">⤓ Mit Zelle darunter verbinden</button>
+    <button data-op="split">✂ Verbindung aufheben</button></div>
+    <label>Zellfarbe</label><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${CELL_COLORS.map(([h,n])=>`<button data-col="${h}" style="height:46px;border-radius:10px;border:1px solid #ccd;background:#${h};font-size:12px;cursor:pointer">${n}</button>`).join('')}</div>
+    <div style="margin-top:8px"><label style="display:inline;margin:0"><input type="checkbox" id="ccRow"> ganze Zeile färben</label></div>
+    <div class="row"><button data-col="">Farbe entfernen</button><button id="ccTbl" style="color:#c0392b">Tabelle löschen</button></div>
+    <div class="row"><button class="pri" data-close>Fertig</button></div>`);
+  const run=(kind,arg)=>{pushUndo();const tc=currentCell();if(!tc)return;const sv=saveSel();if(cellOp(kind,tc,arg)){touch(tc.ownerDocument.documentElement);render();if(sv)restoreSel(sv);scheduleAutosave();}};
+  m.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{closeModal();run(b.dataset.op);});
+  m.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{const row=m.querySelector('#ccRow').checked;closeModal();run(row?'rowColor':'color',b.dataset.col);});
+  m.querySelector('#ccTbl').onclick=()=>{closeModal();if(confirm('Ganze Tabelle löschen?'))run('delTable');};
+}
+
+/* ---------- Seite einrichten ---------- */
+const CM=566.93;
+const PAPER={A4:[11906,16838],A5:[8391,11906],Letter:[12240,15840]};
+function openPage(){
+  markAllDirty();syncAll();
+  const s=bodySect();const sz=kid(s,'pgSz');const pm=kid(s,'pgMar');
+  let w=+(wa(sz,'w')||11906),h=+(wa(sz,'h')||16838);const land=w>h;
+  const paper=Object.entries(PAPER).find(([k,[a,b]])=>Math.abs(Math.min(w,h)-a)<40&&Math.abs(Math.max(w,h)-b)<40);
+  const mg=k=>pm&&wa(pm,k)!==null?(Math.abs(+wa(pm,k))/CM).toFixed(2).replace(/\.?0+$/,''):'2.5';
+  const ch=(g,v,l,on)=>`<button class="chip${on?' on':''}" data-g="${g}" data-v="${v}">${l}</button>`;
+  const m=modal(`<h2>Seite einrichten</h2>
+  <label>Ausrichtung</label><div>${ch('o','p','▯ Hochformat',!land)}${ch('o','l','▭ Querformat',land)}</div>
+  <label>Papier</label><div>${Object.keys(PAPER).map(k=>ch('pa',k,k,paper&&paper[0]===k)).join('')}</div>
+  <label>Ränder – Vorlagen</label><div>${ch('mp','1.27','Schmal 1,27 cm')}${ch('mp','2','Normal 2 cm')}${ch('mp','2.5','Standard 2,5 cm')}${ch('mp','3.5','Breit 3,5 cm')}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">
+    <div><label>Oben (cm)</label><input type="number" step="0.1" min="0" id="mT" value="${mg('top')}"></div>
+    <div><label>Unten (cm)</label><input type="number" step="0.1" min="0" id="mB" value="${mg('bottom')}"></div>
+    <div><label>Links (cm)</label><input type="number" step="0.1" min="0" id="mL" value="${mg('left')}"></div>
+    <div><label>Rechts (cm)</label><input type="number" step="0.1" min="0" id="mR" value="${mg('right')}"></div></div>
+  <p class="hint">Gilt für das ganze Dokument.</p>
+  <div class="row"><button data-close>Abbrechen</button><button class="pri" id="pgOk">Übernehmen</button></div>`);
+  m.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    m.querySelectorAll(`.chip[data-g="${b.dataset.g}"]`).forEach(x=>x.classList.toggle('on',x===b));
+    if(b.dataset.g==='mp')['#mT','#mB','#mL','#mR'].forEach(id=>m.querySelector(id).value=b.dataset.v);
+  });
+  m.querySelector('#pgOk').onclick=()=>{
+    const o=m.querySelector('.chip[data-g=o].on');const pa=m.querySelector('.chip[data-g=pa].on');
+    const toTw=id=>Math.round(Math.max(0,parseFloat(String(m.querySelector(id).value).replace(',','.'))||0)*CM);
+    pushUndo();
+    const body=st.parts[st.main].doc.getElementsByTagNameNS(W,'body')[0];
+    for(const sp of body.getElementsByTagNameNS(W,'sectPr')){
+      const d=sp.ownerDocument;
+      let z=kid(sp,'pgSz');if(!z){z=mk(d,'pgSz');sp.insertBefore(z,[...sp.children].find(c=>!/Reference$|^footnotePr$|^endnotePr$|^type$/.test(c.localName))||null);}
+      let [a,b]=pa?PAPER[pa.dataset.v]:[Math.min(+(wa(z,'w')||11906),+(wa(z,'h')||16838)),Math.max(+(wa(z,'w')||11906),+(wa(z,'h')||16838))];
+      const L=o&&o.dataset.v==='l';
+      z.setAttributeNS(W,'w:w',''+(L?b:a));z.setAttributeNS(W,'w:h',''+(L?a:b));
+      if(L)z.setAttributeNS(W,'w:orient','landscape');else z.removeAttributeNS(W,'orient');
+      let g=kid(sp,'pgMar');if(!g){g=mk(d,'pgMar',{header:'708',footer:'708',gutter:'0'});z.parentNode.insertBefore(g,z.nextSibling);}
+      g.setAttributeNS(W,'w:top',''+toTw('#mT'));g.setAttributeNS(W,'w:bottom',''+toTw('#mB'));g.setAttributeNS(W,'w:left',''+toTw('#mL'));g.setAttributeNS(W,'w:right',''+toTw('#mR'));
+    }
+    touch(st.main);closeModal();render();scheduleAutosave();toast('Seite eingerichtet');
+  };
+}
+
+/* ---------- Eigene Vorlagen ---------- */
+async function idbAll(prefix){const d=await idb();return new Promise((res,rej)=>{const out=[];const q=d.transaction('docs').objectStore('docs').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return res(out);if(String(c.key).startsWith(prefix))out.push({key:c.key,...c.value});c.continue();};q.onerror=()=>rej(q.error);});}
+async function idbDel(k){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('docs','readwrite');t.objectStore('docs').delete(k);t.oncomplete=res;t.onerror=()=>rej(t.error);});}
+function saveAsTemplate(){
+  const m=modal(`<h2>Als Vorlage speichern</h2><label>Name der Vorlage</label><input type="text" id="tpN" value="${esc(fileName().replace(/\.docx$/i,''))}">
+  <p class="hint">Die Vorlage erscheint auf der Startseite unter „Meine Vorlagen“. Tipp: Platzhalter wie {{Name}} oder {{Datum}} werden beim Öffnen gleich abgefragt.</p>
+  <div class="row"><button data-close>Abbrechen</button><button class="pri" id="tpOk">Speichern</button></div>`);
+  m.querySelector('#tpOk').onclick=async()=>{
+    const n=m.querySelector('#tpN').value.trim().replace(/[\\/:*?"<>|]/g,'');if(!n)return;
+    closeModal();
+    try{const blob=await buildBlob();await idbPut('tpl:'+n,{name:n,blob,time:Date.now()});toast('Vorlage „'+n+'“ gespeichert');}catch(e){toast('Speichern ging nicht');}
+  };
+}
+async function loadMyTemplates(){
+  try{
+    const list=(await idbAll('tpl:')).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+    $('#myTplBox').style.display=list.length?'':'none';
+    $('#myTpl').innerHTML=list.map(t=>`<div class="card" data-my="${esc(t.key)}" role="button"><span class="ic">⭐</span><b>${esc(t.name)}</b><span>eigene Vorlage</span><button class="del" data-del="${esc(t.key)}" title="Löschen">✕</button></div>`).join('');
+  }catch(e){}
+}
+$('#myTpl').onclick=async e=>{
+  const del=e.target.closest('[data-del]');
+  if(del){e.stopPropagation();if(confirm('Vorlage löschen?')){await idbDel(del.dataset.del);loadMyTemplates();}return;}
+  const c=e.target.closest('[data-my]');if(!c)return;
+  const t=(await idbAll('tpl:')).find(x=>x.key===c.dataset.my);if(!t)return;
+  await openDocx(await t.blob.arrayBuffer(),t.name+'.docx');
+  st.changed=true;setEdit(true);
+  if(findPlaceholders().length)openFill();
+};
 function selectedBlocks(){
   const r=st.lastRange;if(!r)return [];
   return [...root.querySelectorAll('p[data-k]')].filter(p=>p.parentElement.dataset.c&&r.intersectsNode(p));
@@ -1820,7 +2053,7 @@ function showStart(){
   if(st.zip)scheduleAutosave(true);
   document.body.classList.add('leer');document.body.classList.remove('lesen','in-table');$('#start').style.display='';root.innerHTML='';
   $('#docName').innerHTML='Wortwerk<small>Word-Dateien lesen &amp; schreiben</small>';
-  setTimeout(checkResume,600);
+  setTimeout(()=>{checkResume();loadMyTemplates();},600);
 }
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);}
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
@@ -1859,6 +2092,9 @@ $('#bMenu').onclick=()=>{
     <button data-a="find">🔍 Suchen &amp; Ersetzen</button>
     <button data-a="pv">📄 Seitenansicht ${st.pageView?'ausschalten':'einschalten'}</button>
     <button data-a="hf">📑 Kopf- &amp; Fußzeile / Seitenzahlen</button>
+    <button data-a="page">📐 Seite einrichten (Querformat, Ränder)</button>
+    <button data-a="cmts">💬 Kommentare anzeigen</button>
+    <button data-a="tpl">⭐ Als eigene Vorlage speichern</button>
     <button data-a="stats">📊 Wörter &amp; Zeichen zählen</button>
     <button data-a="fill">{{…}} Platzhalter ausfüllen</button>
     <button data-a="rename">✏️ Umbenennen</button>
@@ -1866,12 +2102,12 @@ $('#bMenu').onclick=()=>{
     <button data-a="info">ℹ️ Was kann Wortwerk?</button></div>
     <div class="row"><button data-close>Schließen</button></div>`);
   m.querySelector('.menu').onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;closeModal();
-    ({open:()=>$('#fileIn').click(),new:()=>{if(inDoc)showStart();},save,share,fill:openFill,find:openFind,pv:togglePageView,hf:openHF,stats:showStats,rename:()=>$('#docName').click(),print:()=>{markAllDirty();syncAll();window.print();},info:showInfo})[a.dataset.a]();};
+    ({open:()=>$('#fileIn').click(),new:()=>{if(inDoc)showStart();},save,share,fill:openFill,find:openFind,pv:togglePageView,hf:openHF,page:openPage,cmts:listComments,tpl:saveAsTemplate,stats:showStats,rename:()=>$('#docName').click(),print:()=>{markAllDirty();syncAll();window.print();},info:showInfo})[a.dataset.a]();};
 };
 function showInfo(){modal(`<h2>Was kann Wortwerk?</h2><div class="hint">
 <p><b>Öffnen & lesen:</b> .docx mit Formatierung, Tabellen, Bildern, Listen, Kopf-/Fußzeile. Startet im Lesemodus (✏️ = bearbeiten, 👁 = lesen).</p>
 <p><b>Formatierung bleibt erhalten:</b> Wortwerk ändert nur die Absätze, die du anfasst. Alles andere (Seitenlayout, Formatvorlagen, Kopf-/Fußzeilen, Bilder, Felder, Kommentare) wird unverändert wieder gespeichert.</p>
-<p><b>Nur anzeigen, nicht bearbeiten:</b> Links, Bilder, Textfelder, Formeln, Inhaltssteuerelemente und nachverfolgte Änderungen. Du kannst Text drumherum bearbeiten.</p>
+<p><b>Nur anzeigen, nicht direkt im Text bearbeiten:</b> Textfelder, Formeln, Inhaltssteuerelemente und nachverfolgte Änderungen. Links, Bilder und Kommentare (💬) änderst du durch Antippen.</p>
 <p><b>Platzhalter:</b> Schreib {{Name}} irgendwo hin – über {{…}} füllst du alle auf einmal aus. Eingaben werden für das nächste Mal gemerkt.</p>
 <p><b>Automatisch gesichert:</b> Das zuletzt bearbeitete Dokument liegt im Browser und kann auf der Startseite fortgesetzt werden. Die echte Datei bekommst du über 💾.</p>
 <p><b>Grenzen:</b> keine alten .doc-Dateien, Seitenumbrüche in der Seitenansicht sind eine gute Schätzung – Word kann minimal anders umbrechen.</p></div>
@@ -1890,6 +2126,8 @@ $('#toolbar').addEventListener('click',e=>{
   else if(b.id==='bFont')openFont();
   else if(b.id==='bSize')openSize();
   else if(b.id==='bHl')openHl();
+  else if(b.id==='bCmt')openAddComment();
+  else if(b.id==='bCell')openCell();
   else if(b.id==='bLink')openLink();
   else if(b.id==='bSpacing')openSpacing();
   else if(b.id==='bPgBr')insertPageBreak();
@@ -1913,7 +2151,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&st.zip&&st
     try{const c=await caches.open('wortwerk-shared');const r=await c.match('shared-file');
       if(r){const name=decodeURIComponent(r.headers.get('X-Name')||'Dokument.docx');const buf=await r.arrayBuffer();await c.delete('shared-file');history.replaceState(null,'',location.pathname);await openDocx(buf,name);return;}}catch(e){}
   }
-  checkResume();
+  checkResume();loadMyTemplates();
 })();
 </script>
 </body>
