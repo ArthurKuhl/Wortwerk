@@ -1,6 +1,6 @@
 // Wortwerk Service Worker – offline + „Teilen → Wortwerk“ (Android/Chrome)
-const VERSION = 'wortwerk-v7';
-const SHELL = ['./', './index.html', './pdf.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
+const VERSION = 'wortwerk-v8';
+const SHELL = ['./', './index.html', './pdf.html', './xlsx.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'];
 
 self.addEventListener('install', e => {

@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wortwerk Tabellen</title>
+<meta name="theme-color" content="#1d6f42">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{--g:#1d6f42;--bg:#e8ebf0;--line:#d3d8e0;--txt:#1d2330;--sel:#1a73e8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+header.top{flex:none;background:var(--g);color:#fff;display:flex;align-items:center;gap:6px;padding:8px 10px;min-height:52px}
+.top .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:16px;cursor:pointer}
+.top .name small{display:block;font-weight:400;font-size:11px;opacity:.8}
+.top button,.top a{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:9px;min-width:40px;height:38px;padding:0 10px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+#fbar{flex:none;display:flex;gap:6px;align-items:center;padding:6px 8px;background:#fff;border-bottom:1px solid var(--line)}
+#cref{flex:none;min-width:54px;text-align:center;font-weight:600;font-size:14px;color:#3b4456;background:#f1f3f6;border-radius:8px;padding:9px 6px}
+#fx{flex:1;min-width:0;height:40px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:16px}
+#fx:focus{outline:2px solid var(--g);border-color:transparent}
+#fbar button{flex:none;height:40px;min-width:42px;border:1px solid var(--line);background:#fff;border-radius:9px;cursor:pointer;font-size:16px}
+#fOk{background:var(--g)!important;color:#fff;border-color:var(--g)!important}
+.toolbar{flex:none;display:flex;gap:4px;overflow-x:auto;padding:6px 8px;background:#fff;border-bottom:1px solid var(--line);scrollbar-width:none}
+.toolbar::-webkit-scrollbar{display:none}
+.toolbar button{flex:0 0 auto;min-width:40px;height:40px;border:1px solid var(--line);background:#fff;border-radius:9px;font-size:14px;padding:0 8px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.toolbar button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.toolbar button.off{opacity:.35}
+.toolbar .sep{flex:0 0 1px;background:var(--line);margin:4px 2px}
+.toolbar svg{width:20px;height:20px;stroke:#333;stroke-width:2;fill:none;stroke-linecap:round}
+#grid{flex:1;overflow:auto;background:#fff;position:relative;overscroll-behavior:contain}
+table.sh{border-collapse:separate;border-spacing:0;table-layout:fixed;font-family:Calibri,Carlito,Arial,sans-serif;font-size:14.6px}
+table.sh td,table.sh th{border-right:1px solid #e2e5ea;border-bottom:1px solid #e2e5ea;padding:0 4px;overflow:hidden;white-space:nowrap;text-overflow:clip;height:22px;line-height:1.2;vertical-align:bottom}
+table.sh th{position:sticky;background:#f1f3f6;color:#5b6475;font:500 12px system-ui,sans-serif;text-align:center;z-index:2;cursor:pointer;user-select:none;-webkit-user-select:none}
+table.sh thead th{top:0;z-index:3}
+table.sh tbody th{left:0}
+table.sh thead th.corner{left:0;z-index:4}
+table.sh th.hs{background:#d6e6fb;color:#1a3f7a}
+table.sh td.sel{background-image:linear-gradient(rgba(26,115,232,.14),rgba(26,115,232,.14))}
+table.sh td.act{box-shadow:inset 0 0 0 2px var(--sel)}
+table.sh td.wrap{white-space:pre-wrap;word-break:break-word}
+table.sh td.num{text-align:right}
+table.sh td.err{color:#c0392b}
+#tabs{flex:none;display:flex;gap:4px;overflow-x:auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#f1f3f6;border-top:1px solid var(--line)}
+#tabs button{flex:none;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;font-size:14px;cursor:pointer;white-space:nowrap}
+#tabs button.on{background:var(--g);color:#fff;border-color:var(--g);font-weight:600}
+body.leer #fbar,body.leer .toolbar,body.leer #grid,body.leer #tabs,body.leer .doc-only{display:none}
+#start{flex:1;overflow:auto;max-width:640px;margin:0 auto;padding:22px 16px 60px;width:100%}
+body:not(.leer) #start{display:none}
+#start h1{margin:6px 0 4px;font-size:26px}
+#start p.sub{margin:0 0 20px;color:#5b6475}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 12px;text-align:left;cursor:pointer;min-height:92px;display:flex;flex-direction:column;align-items:flex-start}
+.card.pri{background:var(--g);color:#fff;border-color:var(--g)}
+.card b{display:block;font-size:15px;margin:4px 0 3px}
+.card span{font-size:12.5px;opacity:.8}
+.card .ic{font-size:24px;opacity:1}
+h3.lbl{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#6b7486;margin:20px 0 10px}
+#resume{display:none;margin-bottom:14px}
+#resume button{width:100%;text-align:left;background:#fff8e1;border:1px solid #f0d58a;border-radius:12px;padding:12px;cursor:pointer}
+a.back{display:inline-block;margin-top:24px;color:#2b579a}
+.modal-bg{position:fixed;inset:0;background:rgba(15,20,30,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:#fff;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.modal-bg{align-items:center}.modal{border-radius:18px}}
+.modal h2{margin:0 0 12px;font-size:19px}
+.modal label{display:block;font-size:13px;color:#5b6475;margin:10px 0 4px}
+.modal input[type=text]{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px}
+.modal .row{display:flex;gap:8px;margin-top:16px}
+.modal .row button{flex:1;height:46px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:16px;cursor:pointer}
+.modal .row button.pri{background:var(--g);color:#fff;border-color:var(--g);font-weight:600}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:13px 6px;font-size:16px;border-bottom:1px solid #eef0f4;cursor:pointer}
+.hint{font-size:13.5px;color:#5b6475;line-height:1.45}
+.pal{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.pal button{height:44px;border-radius:10px;border:1px solid #ccd;cursor:pointer;font-size:11px}
+.chips button{margin:3px;padding:10px 14px;border:1px solid #ccd;border-radius:22px;background:#fff;cursor:pointer;font-size:15px}
+#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#222a38;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+code{background:#f1f3f6;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body class="leer">
+<header class="top">
+  <a href="index.html" title="Zur Startseite">⌂</a>
+  <div class="name" id="docName">Tabellen<small>Excel-Dateien (.xlsx)</small></div>
+  <button id="bSave" class="doc-only" title="Speichern">💾</button>
+  <button id="bMenu" class="doc-only" title="Menü">⋯</button>
+</header>
+<div id="fbar">
+  <div id="cref">A1</div>
+  <input id="fx" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Wert oder =Formel">
+  <button id="fX" title="Abbrechen">✕</button>
+  <button id="fOk" title="Übernehmen">✓</button>
+</div>
+<div class="toolbar" id="toolbar">
+  <button id="bUndo" title="Rückgängig">↶</button><button id="bRedo" title="Wiederholen">↷</button>
+  <span class="sep"></span>
+  <button id="bRange" title="Bereich markieren: erst Startzelle, dann Endzelle antippen">⤢ Bereich</button>
+  <span class="sep"></span>
+  <button data-f="bold" title="Fett"><b>F</b></button>
+  <button data-f="italic" title="Kursiv"><i style="font-family:serif">K</i></button>
+  <button data-f="fill" title="Füllfarbe"><span style="background:#ffe699;padding:2px 6px;border-radius:4px">▧</span></button>
+  <button data-f="color" title="Schriftfarbe"><span style="font-weight:700;border-bottom:4px solid #c00000;line-height:1;padding:0 2px">A</span></button>
+  <button data-f="left" title="Links"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button>
+  <button data-f="center" title="Zentriert"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
+  <button data-f="right" title="Rechts"><svg viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
+  <button data-f="wrap" title="Zeilenumbruch">↵</button>
+  <button data-f="numfmt" title="Zahlenformat">123</button>
+  <button data-f="border" title="Rahmen"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/><path d="M4 12h16M12 4v16"/></svg></button>
+  <button data-f="merge" title="Zellen verbinden">⊞</button>
+  <span class="sep"></span>
+  <button id="bSum" title="Summe einfügen">Σ</button>
+  <button id="bFill" title="Nach unten/rechts ausfüllen">⬇ Ausfüllen</button>
+  <button id="bCopy" title="Kopieren">⧉</button>
+  <button id="bPaste" title="Einfügen">📋</button>
+  <button id="bClear" title="Inhalt löschen">⌫</button>
+  <span class="sep"></span>
+  <button id="bRowCol" title="Zeilen &amp; Spalten">Zeile/Spalte…</button>
+  <button id="bSort" title="Sortieren">⇅</button>
+</div>
+<div id="grid"></div>
+<div id="tabs"></div>
+<main id="start">
+  <h1>📗 Tabellen</h1>
+  <p class="sub">Excel-Dateien öffnen, rechnen, bearbeiten – alles auf deinem Gerät.</p>
+  <div id="resume"><button id="bResume"></button></div>
+  <div class="cards">
+    <button class="card pri" id="sOpen"><span class="ic">📂</span><b>Datei öffnen</b><span>.xlsx aus Mail, Downloads …</span></button>
+    <button class="card" data-tpl="leer"><span class="ic">▦</span><b>Leere Tabelle</b><span>einfach loslegen</span></button>
+    <button class="card" data-tpl="budget"><span class="ic">💶</span><b>Haushaltsbudget</b><span>Einnahmen, Ausgaben, Saldo</span></button>
+    <button class="card" data-tpl="liste"><span class="ic">📦</span><b>Liste / Inventar</b><span>Was, Anzahl, Preis, Summe</span></button>
+  </div>
+  <a class="back" href="index.html">← zurück zur Startseite</a>
+</main>
+<input type="file" id="fileIn" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   Wortwerk Tabellen – .xlsx direkt in der XML bearbeiten.
+   Eigene Formel-Engine (deutsche Eingabe, englisch gespeichert).
+   ========================================================= */
+const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const RNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const PKG='http://schemas.openxmlformats.org/package/2006/relationships';
+const CTNS='http://schemas.openxmlformats.org/package/2006/content-types';
+const DML='http://schemas.openxmlformats.org/drawingml/2006/main';
+const XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const $=s=>document.querySelector(s);
+const st={zip:null,name:'',parts:{},touched:new Set(),sheets:[],cur:0,sst:[],sstDoc:null,stDoc:null,S:null,theme:[],d1904:false,
+  sel:{r1:1,c1:1,r2:1,c2:1,ar:1,ac:1},rangeMode:false,undo:[],redo:[],changed:false,clip:null,editing:false,defNames:{}};
+window.__xst=st;
+
+/* ---------- XML-Helfer ---------- */
+const parseXml=s=>{const d=new DOMParser().parseFromString(s,'application/xml');if(d.getElementsByTagName('parsererror').length)throw new Error('XML-Fehler');return d;};
+const kid=(el,n)=>{if(!el)return null;for(const c of el.children)if(c.localName===n)return c;return null;};
+const kids=(el,n)=>el?[...el.children].filter(c=>c.localName===n):[];
+const mk=(doc,n,attrs)=>{const e=doc.createElementNS(NS,n);if(attrs)for(const k in attrs)e.setAttribute(k,attrs[k]);return e;};
+const ser=d=>{let s=new XMLSerializer().serializeToString(d);if(!s.startsWith('<?xml'))s='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'+s;return s;};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function touch(p){st.touched.add(p);st.changed=true;}
+function relsPath(p){const i=p.lastIndexOf('/');return (i<0?'':p.slice(0,i+1))+'_rels/'+p.slice(i+1)+'.rels';}
+function resolve(base,t){if(t.startsWith('/'))return t.slice(1);const a=base.split('/');a.pop();for(const s of t.split('/')){if(s==='..')a.pop();else if(s!=='.')a.push(s);}return a.join('/');}
+async function xmlOf(path){const f=st.zip.file(path);if(!f)return null;const d=parseXml(await f.async('string'));st.parts[path]=d;return d;}
+async function relsOf(path){const d=await xmlOf(relsPath(path));const o={};if(!d)return o;for(const r of d.getElementsByTagNameNS(PKG,'Relationship'))o[r.getAttribute('Id')]={type:r.getAttribute('Type'),target:r.getAttribute('TargetMode')==='External'?r.getAttribute('Target'):resolve(path,r.getAttribute('Target')),el:r};return o;}
+
+/* ---------- Zellbezüge ---------- */
+function colName(c){let s='';while(c>0){const m=(c-1)%26;s=String.fromCharCode(65+m)+s;c=Math.floor((c-1)/26);}return s;}
+function colNum(s){let n=0;for(const ch of s.toUpperCase())n=n*26+ch.charCodeAt(0)-64;return n;}
+function parseRef(ref){const m=/^\$?([A-Za-z]{1,3})\$?(\d+)$/.exec(ref);return m?{c:colNum(m[1]),r:+m[2]}:null;}
+const refName=(r,c)=>colName(c)+r;
+
+/* ---------- Laden ---------- */
+async function openXlsx(buf,name){
+  let zip;try{zip=await JSZip.loadAsync(buf);}catch(e){return toast(/\.xls$/i.test(name)?'Alte .xls-Dateien gehen nicht – bitte als .xlsx speichern':'Keine gültige .xlsx-Datei');}
+  Object.assign(st,{zip,name,parts:{},touched:new Set(),sheets:[],cur:0,sst:[],sstDoc:null,stDoc:null,undo:[],redo:[],changed:false,clip:null,defNames:{}});
+  try{
+    const root=await relsOf('');const off=Object.values(root).find(r=>/officeDocument$/.test(r.type));
+    st.wbPath=off?off.target:'xl/workbook.xml';
+    const wb=await xmlOf(st.wbPath);st.wbRels=await relsOf(st.wbPath);
+    const wp=kid(wb.documentElement,'workbookPr');st.d1904=!!wp&&['1','true'].includes(wp.getAttribute('date1904'));
+    for(const r of Object.values(st.wbRels)){
+      if(/\/sharedStrings$/.test(r.type)){st.sstPath=r.target;st.sstDoc=await xmlOf(r.target);}
+      if(/\/styles$/.test(r.type)){st.stPath=r.target;st.stDoc=await xmlOf(r.target);}
+      if(/\/theme$/.test(r.type)&&st.zip.file(r.target))loadTheme(parseXml(await st.zip.file(r.target).async('string')));
+    }
+    if(st.sstDoc)st.sst=kids(st.sstDoc.documentElement,'si').map(siText);
+    for(const s of kids(kid(wb.documentElement,'sheets'),'sheet')){
+      const rid=s.getAttributeNS(RNS,'id');const rel=st.wbRels[rid];if(!rel)continue;
+      const isWs=/\/worksheet$/.test(rel.type);
+      const doc=isWs?await xmlOf(rel.target):null;
+      st.sheets.push({name:s.getAttribute('name'),path:rel.target,doc,el:s,ws:isWs,hidden:/hidden/.test(s.getAttribute('state')||'')});
+    }
+    for(const dn of kids(kid(wb.documentElement,'definedNames'),'definedName'))if(!dn.getAttribute('localSheetId'))st.defNames[dn.getAttribute('name').toUpperCase()]=dn.textContent;
+    st.ct=await xmlOf('[Content_Types].xml');
+    buildStyles();
+    for(const sh of st.sheets)if(sh.ws){expandShared(sh);indexSheet(sh);}
+  }catch(e){console.error(e);return toast('Fehler beim Lesen: '+e.message);}
+  try{recalc();}catch(e){console.warn('recalc',e);}
+  st.changed=false;
+  st.cur=Math.max(0,st.sheets.findIndex(s=>s.ws&&!s.hidden));
+  st.sel={r1:1,c1:1,r2:1,c2:1,ar:1,ac:1};
+  document.body.classList.remove('leer');showName();render();scheduleAutosave(true);updUndo();
+}
+function siText(si){const t=kid(si,'t');if(t)return t.textContent;return kids(si,'r').map(r=>{const tt=kid(r,'t');return tt?tt.textContent:'';}).join('');}
+
+/* ---------- Farben & Formate ---------- */
+const INDEXED=['000000','FFFFFF','FF0000','00FF00','0000FF','FFFF00','FF00FF','00FFFF','000000','FFFFFF','FF0000','00FF00','0000FF','FFFF00','FF00FF','00FFFF','800000','008000','000080','808000','800080','008080','C0C0C0','808080','9999FF','993366','FFFFCC','CCFFFF','660066','FF8080','0066CC','CCCCFF','000080','FF00FF','FFFF00','00FFFF','800080','800000','008080','0000FF','00CCFF','CCFFFF','CCFFCC','FFFF99','99CCFF','FF99CC','CC99FF','FFCC99','3366FF','33CCCC','99CC00','FFCC00','FF9900','FF6600','666699','969696','003366','339966','003300','333300','993300','993366','333399','333333'];
+function loadTheme(d){
+  const cs=d.getElementsByTagNameNS(DML,'clrScheme')[0];if(!cs)return;
+  const get=n=>{const e=[...cs.children].find(c=>c.localName===n);if(!e)return '000000';const v=e.firstElementChild;return (v.getAttribute('lastClr')||v.getAttribute('val')||'000000').toUpperCase();};
+  st.theme=[get('lt1'),get('dk1'),get('lt2'),get('dk2'),get('accent1'),get('accent2'),get('accent3'),get('accent4'),get('accent5'),get('accent6'),get('hlink'),get('folHlink')];
+}
+function tint(hex,t){
+  let [r,g,b]=[0,2,4].map(i=>parseInt(hex.substr(i,2),16)/255);
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0,l=(mx+mn)/2;
+  if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6;}
+  l=t<0?l*(1+t):l*(1-t)+t;
+  const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;const f=x=>{x<0&&(x+=1);x>1&&(x-=1);return x<1/6?p+(q-p)*6*x:x<.5?q:x<2/3?p+(q-p)*(2/3-x)*6:p;};
+  const [R,G,B]=s?[f(h+1/3),f(h),f(h-1/3)]:[l,l,l];
+  return [R,G,B].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+function colorOf(el){
+  if(!el)return null;
+  let hex=null;
+  if(el.getAttribute('rgb'))hex=el.getAttribute('rgb').slice(-6);
+  else if(el.getAttribute('theme')!==null&&st.theme.length)hex=st.theme[+el.getAttribute('theme')]||null;
+  else if(el.getAttribute('indexed')!==null){const i=+el.getAttribute('indexed');if(i===64||i===65)return null;hex=INDEXED[i]||null;}
+  if(hex&&el.getAttribute('tint'))hex=tint(hex,+el.getAttribute('tint'));
+  return hex?'#'+hex:null;
+}
+const BUILTIN_FMT={0:'General',1:'0',2:'0.00',3:'#,##0',4:'#,##0.00',9:'0%',10:'0.00%',11:'0.00E+00',12:'# ?/?',13:'# ??/??',14:'dd.mm.yyyy',15:'d. mmm yy',16:'d. mmm',17:'mmm yy',18:'h:mm AM/PM',19:'h:mm:ss AM/PM',20:'hh:mm',21:'hh:mm:ss',22:'dd.mm.yyyy hh:mm',37:'#,##0 ;(#,##0)',38:'#,##0 ;[Red](#,##0)',39:'#,##0.00;(#,##0.00)',40:'#,##0.00;[Red](#,##0.00)',44:'_-* #,##0.00 "€"_-;-* #,##0.00 "€"_-;_-* "-"?? "€"_-;_-@_-',45:'mm:ss',46:'[h]:mm:ss',47:'mmss.0',48:'##0.0E+0',49:'@'};
+function buildStyles(){
+  const d=st.stDoc;const S={fmts:{},fonts:[],fills:[],borders:[],xfs:[],xfEls:[]};
+  if(d){
+    const r=d.documentElement;
+    for(const n of kids(kid(r,'numFmts'),'numFmt'))S.fmts[n.getAttribute('numFmtId')]=n.getAttribute('formatCode');
+    S.fontEls=kids(kid(r,'fonts'),'font');S.fillEls=kids(kid(r,'fills'),'fill');S.borderEls=kids(kid(r,'borders'),'border');
+    S.fonts=S.fontEls.map(f=>{const g=n=>kid(f,n);const v=n=>g(n)&&(g(n).getAttribute('val')===null||!['0','false'].includes(g(n).getAttribute('val')));
+      return {b:v('b'),i:v('i'),u:!!g('u')&&g('u').getAttribute('val')!=='none',s:v('strike'),sz:g('sz')?+g('sz').getAttribute('val'):null,color:colorOf(g('color')),name:g('name')?g('name').getAttribute('val'):null};});
+    S.fills=S.fillEls.map(f=>{const p=kid(f,'patternFill');if(!p||!['solid'].includes(p.getAttribute('patternType')))return null;return colorOf(kid(p,'fgColor'));});
+    S.borders=S.borderEls.map(b=>{const o={};for(const s of ['left','right','top','bottom']){const e=kid(b,s);if(e&&e.getAttribute('style'))o[s]={style:e.getAttribute('style'),color:colorOf(kid(e,'color'))||'#000'};}return o;});
+    S.xfEls=kids(kid(r,'cellXfs'),'xf');
+    S.xfs=S.xfEls.map(x=>{const al=kid(x,'alignment');return {fmt:+(x.getAttribute('numFmtId')||0),font:+(x.getAttribute('fontId')||0),fill:+(x.getAttribute('fillId')||0),border:+(x.getAttribute('borderId')||0),h:al&&al.getAttribute('horizontal'),v:al&&al.getAttribute('vertical'),wrap:!!al&&['1','true'].includes(al.getAttribute('wrapText'))};});
+  }
+  st.S=S;
+}
+const fmtCode=id=>st.S.fmts[id]||BUILTIN_FMT[id]||'General';
+
+/* ---------- Zahlen formatieren (deutsche Darstellung) ---------- */
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+function serialToDate(v){const ms=Math.round((v-(st.d1904?-1462:0)-25569)*86400000);return new Date(ms);}
+function dateToSerial(d){return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000+25569+(st.d1904?-1462:0);}
+function groupDE(intStr){return intStr.replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function fmtGeneral(v){
+  if(typeof v!=='number')return String(v);
+  if(v===0)return '0';
+  const a=Math.abs(v);
+  let s=(a>=1e11||a<1e-9)?v.toExponential(5).replace(/\.?0+e/,'e').replace('e','E'):String(+v.toPrecision(11));
+  return s.replace('.',',');
+}
+function stripFmt(sec){return sec.replace(/\[[^\]]*\]/g,'').replace(/_./g,' ').replace(/\*./g,'').replace(/\\(.)/g,'"$1"');}
+function isDateFmt(code){const c=stripFmt(code).replace(/"[^"]*"/g,'');return /[dmyhs]/i.test(c)&&!/[#0?]/.test(c.replace(/[ss]\.0+/,''));}
+function fmtValue(v,code){
+  if(v===null||v===undefined||v==='')return '';
+  if(typeof v==='boolean')return v?'WAHR':'FALSCH';
+  if(typeof v==='object'&&v.e)return v.e;
+  if(!code||code==='General'){return typeof v==='number'?fmtGeneral(v):String(v);}
+  const secs=code.split(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/);
+  if(typeof v==='string'){const ts=secs[3]||(secs.length===1&&code.includes('@')?code:null);return ts?stripFmt(ts).replace(/"([^"]*)"/g,'$1').replace('@',v):v;}
+  let sec=secs[0],neg=false;
+  if(v<0&&secs[1]){sec=secs[1];neg=true;}else if(v===0&&secs[2])sec=secs[2];
+  sec=stripFmt(sec);
+  if(isDateFmt(sec))return fmtDate(v,sec);
+  // Literale schützen
+  const lits=[];sec=sec.replace(/"([^"]*)"/g,(m,t)=>{lits.push(t);return '\u0001'+(lits.length-1)+'\u0001';});
+  const m=/[#0?][#0?,.]*%?|%/.exec(sec);
+  if(!m)return sec.replace(/\u0001(\d+)\u0001/g,(x,i)=>lits[i]);
+  let pat=m[0];const pct=(sec.match(/%/g)||[]).length;
+  let x=Math.abs(v)*Math.pow(100,pct);
+  if(/E\+/i.test(sec)){const dec=(sec.split('.')[1]||'').replace(/[^0#]/g,'').length;return (v<0&&!neg?'-':'')+Math.abs(v).toExponential(Math.min(dec,6)).replace('.',',').toUpperCase();}
+  const p=pat.replace(/%/g,'');const [ip,dp='']=p.split('.');const decs=dp.replace(/[^0#?]/g,'').length;const minDec=dp.replace(/[^0]/g,'').length;
+  let txt=x.toFixed(decs);let [I,D='']=txt.split('.');
+  if(decs>minDec)D=D.replace(new RegExp('0{1,'+(decs-minDec)+'}$'),'');
+  if(ip.includes(','))I=groupDE(I);
+  const minInt=(ip.replace(/[^0]/g,'')).length;if(I==='0'&&minInt===0)I='';
+  const num=I+(D?','+D:'');
+  let out=sec.slice(0,m.index)+num+(pat.endsWith('%')?'%':'')+sec.slice(m.index+pat.length);
+  out=out.replace(/\u0001(\d+)\u0001/g,(q,i)=>lits[i]);
+  return (v<0&&!neg?'-':'')+out.trim();
+}
+function fmtDate(v,sec){
+  const d=serialToDate(v);const H=d.getUTCHours(),Mi=d.getUTCMinutes(),Se=d.getUTCSeconds();const ampm=/AM\/PM/i.test(sec);
+  const toks=sec.match(/"[^"]*"|yyyy|yy|mmmm|mmm|mm|m|dddd|ddd|dd|d|hh|h|ss|s|AM\/PM|\[h\]|./gi)||[];
+  let out='';let lastH=false;
+  toks.forEach((t,i)=>{
+    const lt=t.toLowerCase();
+    const nextS=()=>{for(let j=i+1;j<toks.length;j++){const q=toks[j].toLowerCase();if(/^s+$/.test(q))return true;if(/[a-z]/.test(q))return false;}return false;};
+    if(t.startsWith('"'))out+=t.slice(1,-1);
+    else if(lt==='yyyy')out+=d.getUTCFullYear();else if(lt==='yy')out+=String(d.getUTCFullYear()).slice(-2);
+    else if(lt==='mmmm')out+=MON[d.getUTCMonth()];else if(lt==='mmm')out+=MON[d.getUTCMonth()].slice(0,3);
+    else if(lt==='mm'||lt==='m'){if(lastH||nextS())out+=lt==='mm'?String(Mi).padStart(2,'0'):Mi;else out+=lt==='mm'?String(d.getUTCMonth()+1).padStart(2,'0'):d.getUTCMonth()+1;}
+    else if(lt==='dddd')out+=WD[d.getUTCDay()];else if(lt==='ddd')out+=WD[d.getUTCDay()].slice(0,2);
+    else if(lt==='dd')out+=String(d.getUTCDate()).padStart(2,'0');else if(lt==='d')out+=d.getUTCDate();
+    else if(lt==='[h]')out+=Math.floor(v*24);
+    else if(lt==='hh'||lt==='h'){let h=ampm?(H%12||12):H;out+=lt==='hh'?String(h).padStart(2,'0'):h;lastH=true;return;}
+    else if(lt==='ss'||lt==='s')out+=lt==='ss'?String(Se).padStart(2,'0'):Se;
+    else if(lt==='am/pm')out+=H<12?'AM':'PM';
+    else out+=t;
+    if(/[a-z]/.test(lt))lastH=false;
+  });
+  return out;
+}
+
+/* ---------- Tabellenblatt-Modell ---------- */
+function sheetData(sh){let sd=kid(sh.doc.documentElement,'sheetData');if(!sd){sd=mk(sh.doc,'sheetData');sh.doc.documentElement.appendChild(sd);}return sd;}
+function indexSheet(sh){
+  sh.cells=new Map();sh.rows=new Map();sh.maxR=0;sh.maxC=0;
+  let rr=0;
+  for(const row of kids(sheetData(sh),'row')){
+    const r=+(row.getAttribute('r')||rr+1);rr=r;if(!row.getAttribute('r'))row.setAttribute('r',r);sh.rows.set(r,row);
+    let cc=0;
+    for(const c of kids(row,'c')){
+      let p=c.getAttribute('r')?parseRef(c.getAttribute('r')):{r,c:cc+1};if(!p)continue;cc=p.c;if(!c.getAttribute('r'))c.setAttribute('r',refName(r,p.c));
+      sh.cells.set(r*20000+p.c,c);
+      if(kid(c,'v')||kid(c,'f')||kid(c,'is')){if(r>sh.maxR)sh.maxR=r;if(p.c>sh.maxC)sh.maxC=p.c;}
+    }
+  }
+  sh.merges=kids(kid(sh.doc.documentElement,'mergeCells'),'mergeCell').map(m=>rangeOf(m.getAttribute('ref'))).filter(Boolean);
+  for(const m of sh.merges){sh.maxR=Math.max(sh.maxR,m.r2);sh.maxC=Math.max(sh.maxC,m.c2);}
+  sh.colW={};let defW=8.43;const fp=kid(sh.doc.documentElement,'sheetFormatPr');
+  if(fp&&fp.getAttribute('defaultColWidth'))defW=+fp.getAttribute('defaultColWidth');else if(fp&&fp.getAttribute('baseColWidth'))defW=+fp.getAttribute('baseColWidth')+0.71;
+  sh.defW=defW;sh.defH=fp&&fp.getAttribute('defaultRowHeight')?+fp.getAttribute('defaultRowHeight'):15;
+  sh.hiddenC=new Set();
+  for(const c of kids(kid(sh.doc.documentElement,'cols'),'col')){const a=+c.getAttribute('min'),b=+c.getAttribute('max');for(let i=a;i<=Math.min(b,a+300);i++){if(c.getAttribute('width'))sh.colW[i]=+c.getAttribute('width');if(['1','true'].includes(c.getAttribute('hidden')))sh.hiddenC.add(i);}}
+}
+function rangeOf(ref){if(!ref)return null;const [a,b]=ref.split(':');const p=parseRef(a),q=b?parseRef(b):p;if(!p||!q)return null;return {r1:Math.min(p.r,q.r),c1:Math.min(p.c,q.c),r2:Math.max(p.r,q.r),c2:Math.max(p.c,q.c)};}
+const cellEl=(sh,r,c)=>sh.cells.get(r*20000+c)||null;
+function rawValue(c){
+  if(!c)return null;
+  const t=c.getAttribute('t');const v=kid(c,'v');
+  if(t==='inlineStr'){const is=kid(c,'is');return is?siText(is):'';}
+  if(!v)return null;const x=v.textContent;
+  switch(t){case 's':return st.sst[+x]??'';case 'str':return x;case 'b':return x==='1'||x==='true';case 'e':return {e:x};case 'd':{const d=new Date(x);return isNaN(d)?x:dateToSerial(d)+(d.getUTCHours()*3600+d.getUTCMinutes()*60)/86400;}default:return x===''?null:+x;}
+}
+function ensureRow(sh,r){
+  let row=sh.rows.get(r);if(row)return row;
+  const sd=sheetData(sh);row=mk(sh.doc,'row',{r:''+r});
+  const after=kids(sd,'row').find(x=>+x.getAttribute('r')>r);sd.insertBefore(row,after||null);sh.rows.set(r,row);return row;
+}
+function ensureCell(sh,r,c){
+  let el=cellEl(sh,r,c);if(el)return el;
+  const row=ensureRow(sh,r);el=mk(sh.doc,'c',{r:refName(r,c)});
+  const after=kids(row,'c').find(x=>{const p=parseRef(x.getAttribute('r'));return p&&p.c>c;});row.insertBefore(el,after||null);
+  // Zeilen-/Spaltenformat übernehmen
+  if(row.getAttribute('customFormat')==='1'&&row.getAttribute('s'))el.setAttribute('s',row.getAttribute('s'));
+  sh.cells.set(r*20000+c,el);return el;
+}
+function clearVal(el){for(const n of ['f','v','is'])for(const x of kids(el,n))el.removeChild(x);el.removeAttribute('t');}
+function setFormula(el,f){clearVal(el);const fe=mk(el.ownerDocument,'f');fe.textContent=f;el.appendChild(fe);el.appendChild(mk(el.ownerDocument,'v'));}
+function setNum(el,n){clearVal(el);const v=mk(el.ownerDocument,'v');v.textContent=String(n);el.appendChild(v);}
+function setStr(el,s){clearVal(el);el.setAttribute('t','inlineStr');const is=mk(el.ownerDocument,'is');const t=mk(el.ownerDocument,'t');t.setAttribute('xml:space','preserve');t.textContent=s;is.appendChild(t);el.appendChild(is);}
+function setBool(el,b){clearVal(el);el.setAttribute('t','b');const v=mk(el.ownerDocument,'v');v.textContent=b?'1':'0';el.appendChild(v);}
+const fText=el=>{const f=kid(el,'f');return f&&f.textContent&&f.getAttribute('t')!=='array'?f.textContent:(f&&f.getAttribute('t')==='array'?null:null);};
+
+/* Geteilte Formeln einzeln ausschreiben (vereinfacht spätere Änderungen) */
+function expandShared(sh){
+  const masters={};let any=false;
+  for(const f of sh.doc.getElementsByTagNameNS(NS,'f')){
+    if(f.getAttribute('t')!=='shared')continue;any=true;
+    const c=f.parentNode;const si=f.getAttribute('si');
+    if(f.textContent){masters[si]={f:f.textContent,p:parseRef(c.getAttribute('r'))};}
+  }
+  if(!any)return;
+  for(const f of [...sh.doc.getElementsByTagNameNS(NS,'f')]){
+    if(f.getAttribute('t')!=='shared')continue;
+    const c=f.parentNode;const m=masters[f.getAttribute('si')];if(!m)continue;
+    const p=parseRef(c.getAttribute('r'));
+    const txt=f.textContent||moveFormula(m.f,p.r-m.p.r,p.c-m.p.c);
+    f.removeAttribute('t');f.removeAttribute('si');f.removeAttribute('ref');f.textContent=txt;
+  }
+  touch(sh.path);
+}
+
+/* ---------- Formeln: Lexer ---------- */
+const ERRS=['#NULL!','#DIV/0!','#VALUE!','#REF!','#NAME?','#NUM!','#N/A','#GETTING_DATA'];
+const SHEETQ="(?:'(?:[^']|'')+'|[A-Za-z0-9_.\\u00C0-\\u024F]+)!";
+const CELLR='\\$?[A-Za-z]{1,3}\\$?\\d+';
+const RE_REF=new RegExp('^('+SHEETQ+')?(?:('+CELLR+')(?::('+CELLR+'))?|(\\$?[A-Za-z]{1,3}):(\\$?[A-Za-z]{1,3})|(\\$?\\d+):(\\$?\\d+))(?![A-Za-z0-9_(])');
+function lex(s){
+  const out=[];let i=0;
+  while(i<s.length){
+    const ch=s[i];const rest=s.slice(i);let m;
+    if(/\s/.test(ch)){i++;continue;}
+    if(ch==='"'){let j=i+1,v='';while(j<s.length){if(s[j]==='"'){if(s[j+1]==='"'){v+='"';j+=2;continue;}break;}v+=s[j++];}out.push({t:'str',v,s:i,e:j+1});i=j+1;continue;}
+    if(ch==='#'){const er=ERRS.find(x=>rest.toUpperCase().startsWith(x));if(er){out.push({t:'err',v:er,s:i,e:i+er.length});i+=er.length;continue;}}
+    if((m=RE_REF.exec(rest))){
+      const tok={t:'ref',s:i,e:i+m[0].length,raw:m[0]};
+      tok.sheet=m[1]?m[1].slice(0,-1).replace(/^'|'$/g,'').replace(/''/g,"'"):null;
+      if(m[2]){tok.a=cellTok(m[2]);tok.b=m[3]?cellTok(m[3]):null;}
+      else if(m[4]){tok.a={c:colNum(m[4].replace('$','')),ac:m[4][0]==='$',r:1,ar:true,whole:'col'};tok.b={c:colNum(m[5].replace('$','')),ac:m[5][0]==='$',r:1048576,ar:true,whole:'col'};}
+      else{tok.a={r:+m[6].replace('$',''),ar:m[6][0]==='$',c:1,ac:true,whole:'row'};tok.b={r:+m[7].replace('$',''),ar:m[7][0]==='$',c:16384,ac:true,whole:'row'};}
+      out.push(tok);i+=m[0].length;continue;
+    }
+    if((m=/^\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|^\.\d+/.exec(rest))){out.push({t:'num',v:+m[0],s:i,e:i+m[0].length,raw:m[0]});i+=m[0].length;continue;}
+    if((m=/^([A-Za-z_\u00C0-\u024F][A-Za-z0-9_.\u00C0-\u024F]*)\s*\(/.exec(rest))){out.push({t:'fn',v:m[1].toUpperCase(),raw:m[1],s:i,e:i+m[1].length});out.push({t:'(',s:i+m[0].length-1,e:i+m[0].length});i+=m[0].length;continue;}
+    if((m=/^[A-Za-z_\u00C0-\u024F][A-Za-z0-9_.\u00C0-\u024F]*/.exec(rest))){const u=m[0].toUpperCase();out.push(u==='TRUE'||u==='FALSE'||u==='WAHR'||u==='FALSCH'?{t:'bool',v:u==='TRUE'||u==='WAHR',raw:m[0],s:i,e:i+m[0].length}:{t:'name',v:u,raw:m[0],s:i,e:i+m[0].length});i+=m[0].length;continue;}
+    if((m=/^(<=|>=|<>)/.exec(rest))){out.push({t:'op',v:m[0],s:i,e:i+2});i+=2;continue;}
+    if('+-*/^&=<>%'.includes(ch)){out.push({t:'op',v:ch,s:i,e:i+1});i++;continue;}
+    if('(),;'.includes(ch)){out.push({t:ch===';'?',':ch,raw:ch,s:i,e:i+1});i++;continue;}
+    if(ch==='{'||ch==='}'||ch==='['||ch===']')throw new Unsup('Matrix/Tabellenbezug');
+    throw new Error('Unerwartetes Zeichen: '+ch);
+  }
+  return out;
+}
+function cellTok(t){const m=/^(\$?)([A-Za-z]{1,3})(\$?)(\d+)$/.exec(t);return {ac:!!m[1],c:colNum(m[2]),ar:!!m[3],r:+m[4]};}
+function Unsup(m){this.message=m;}
+function refText(tok){
+  const q=n=>/^[A-Za-z_][A-Za-z0-9_.]*$/.test(n)&&!/^[A-Za-z]{1,3}\d+$/.test(n)?n:"'"+n.replace(/'/g,"''")+"'";
+  const pre=tok.sheet!=null?q(tok.sheet)+'!':'';
+  const one=p=>p.whole==='col'?(p.ac?'$':'')+colName(p.c):p.whole==='row'?(p.ar?'$':'')+p.r:(p.ac?'$':'')+colName(p.c)+(p.ar?'$':'')+p.r;
+  if(tok.bad)return '#REF!';
+  return pre+one(tok.a)+(tok.b?':'+one(tok.b):'');
+}
+function rebuild(s,toks,fn){let out='',pos=0;for(const t of toks){out+=s.slice(pos,t.s);out+=fn(t)??s.slice(t.s,t.e);pos=t.e;}return out+s.slice(pos);}
+// Relative Bezüge verschieben (Kopieren / Ausfüllen)
+function moveFormula(f,dr,dc){
+  const toks=lex(f);
+  return rebuild(f,toks,t=>{if(t.t!=='ref')return null;const mv=p=>{if(!p)return p;const q={...p};if(!q.ar&&q.whole!=='col')q.r+=dr;if(!q.ac&&q.whole!=='row')q.c+=dc;if(q.r<1||q.c<1)t.bad=true;return q;};t.a=mv(t.a);t.b=mv(t.b);return refText(t);});
+}
+// Zeilen/Spalten einfügen/löschen: Bezüge auf ein Blatt anpassen
+function shiftFormula(f,sheetName,isOwn,axis,at,n){
+  const toks=lex(f);
+  return rebuild(f,toks,t=>{
+    if(t.t!=='ref')return null;const tgt=t.sheet!=null?t.sheet:(isOwn?sheetName:null);if(tgt!==sheetName)return null;
+    const k=axis==='r'?'r':'c';
+    const sh=p=>{if(!p||p.whole===(axis==='r'?'col':'row'))return p;const q={...p};if(q[k]>=at)q[k]+=n;return q;};
+    if(n<0){const lo=at,hi=at-n-1;const a=t.a[k],b=t.b?t.b[k]:t.a[k];
+      if(!(t.a.whole===(axis==='r'?'col':'row'))){
+        if(a>=lo&&b<=hi){t.bad=true;return refText(t);}
+        const na=a>hi?a+n:(a>=lo?lo:a),nb=b>hi?b+n:(b>=lo?lo-1:b);
+        t.a={...t.a,[k]:na};if(t.b)t.b={...t.b,[k]:Math.max(na,nb)};return refText(t);}
+      return null;}
+    t.a=sh(t.a);t.b=sh(t.b);return refText(t);
+  });
+}
+function renameSheetInFormula(f,oldN,newN){const toks=lex(f);return rebuild(f,toks,t=>{if(t.t!=='ref'||t.sheet!==oldN)return null;t.sheet=newN;return refText(t);});}
+
+/* ---------- Deutsch <-> Englisch ---------- */
+const DE2EN={SUMME:'SUM',MITTELWERT:'AVERAGE',ANZAHL:'COUNT',ANZAHL2:'COUNTA',WENN:'IF',WENNFEHLER:'IFERROR',RUNDEN:'ROUND',AUFRUNDEN:'ROUNDUP',ABRUNDEN:'ROUNDDOWN',UND:'AND',ODER:'OR',NICHT:'NOT',VERKETTEN:'CONCATENATE',TEXTKETTE:'CONCAT',HEUTE:'TODAY',JETZT:'NOW','LÄNGE':'LEN',PRODUKT:'PRODUCT',SUMMEWENN:'SUMIF','ZÄHLENWENN':'COUNTIF',MITTELWERTWENN:'AVERAGEIF',GANZZAHL:'INT',REST:'MOD',POTENZ:'POWER',WURZEL:'SQRT',JAHR:'YEAR',MONAT:'MONTH',TAG:'DAY',DATUM:'DATE',LINKS:'LEFT',RECHTS:'RIGHT',TEIL:'MID',GROSS:'UPPER',KLEIN:'LOWER','GLÄTTEN':'TRIM',SVERWEIS:'VLOOKUP',WVERWEIS:'HLOOKUP',ISTLEER:'ISBLANK',ANZAHLLEEREZELLEN:'COUNTBLANK',TEXT:'TEXT',ABS:'ABS',MIN:'MIN',MAX:'MAX',ISTZAHL:'ISNUMBER',ISTFEHLER:'ISERROR',WOCHENTAG:'WEEKDAY',STUNDE:'HOUR',MINUTE:'MINUTE',ZUFALLSZAHL:'RAND',PI:'PI',SUMMEWENNS:'SUMIFS','ZÄHLENWENNS':'COUNTIFS',MEDIAN:'MEDIAN',WERT:'VALUE',FINDEN:'FIND',SUCHEN:'SEARCH',WECHSELN:'SUBSTITUTE',ISTTEXT:'ISTEXT',ZEILE:'ROW',SPALTE:'COLUMN',INDEX:'INDEX',VERGLEICH:'MATCH',XVERWEIS:'XLOOKUP',RANG:'RANK',KGRÖSSTE:'LARGE',KKLEINSTE:'SMALL',DATEDIF:'DATEDIF',TAGE:'DAYS',ARBEITSTAG:'WORKDAY',NETTOARBEITSTAGE:'NETWORKDAYS',EDATUM:'EDATE',MONATSENDE:'EOMONTH'};
+const EN2DE=Object.fromEntries(Object.entries(DE2EN).map(([d,e])=>[e,d]));
+function toEnglish(input){
+  // Deutsch: Semikolon trennt, Komma ist Dezimalzeichen
+  const german=input.includes(';')||/\d,\d/.test(input)||!input.includes(',');
+  let s='',inS=false;
+  for(let i=0;i<input.length;i++){const ch=input[i];if(ch==='"')inS=!inS;
+    if(!inS&&german){if(ch===';'){s+=',';continue;}if(ch===','&&/\d/.test(input[i-1]||'')&&/\d/.test(input[i+1]||'')){s+='.';continue;}}
+    s+=ch;}
+  const toks=lex(s);
+  return rebuild(s,toks,t=>t.t==='fn'&&DE2EN[t.v]?DE2EN[t.v]:t.t==='bool'?(t.v?'TRUE':'FALSE'):null);
+}
+function toGerman(f){
+  let toks;try{toks=lex(f);}catch(e){return f;}
+  return rebuild(f,toks,t=>t.t==='fn'?(EN2DE[t.v]||t.raw):t.t===','?';':t.t==='num'?t.raw.replace('.',','):t.t==='bool'?(t.v?'WAHR':'FALSCH'):null);
+}
+
+/* ---------- Formeln: Parser ---------- */
+function parse(f){
+  const toks=lex(f);let i=0;
+  const peek=()=>toks[i],next=()=>toks[i++];
+  const PREC={'=':1,'<>':1,'<':1,'>':1,'<=':1,'>=':1,'&':2,'+':3,'-':3,'*':4,'/':4,'^':5};
+  function expr(minP){
+    let left=unary();
+    for(;;){const t=peek();if(!t||t.t!=='op'||!(t.v in PREC)||PREC[t.v]<minP)break;next();const p=PREC[t.v];const right=expr(t.v==='^'?p:p+1);left={k:'bin',op:t.v,a:left,b:right};}
+    return left;
+  }
+  function unary(){const t=peek();if(t&&t.t==='op'&&(t.v==='-'||t.v==='+')){next();const a=unary();return t.v==='-'?{k:'neg',a}:a;}return postfix(primary());}
+  function postfix(n){while(peek()&&peek().t==='op'&&peek().v==='%'){next();n={k:'pct',a:n};}return n;}
+  function primary(){
+    const t=next();if(!t)throw new Error('Formel unvollständig');
+    switch(t.t){
+      case 'num':return {k:'v',v:t.v};case 'str':return {k:'v',v:t.v};case 'bool':return {k:'v',v:t.v};case 'err':return {k:'v',v:{e:t.v}};
+      case 'ref':return {k:'ref',t};
+      case 'name':{if(st.defNames[t.v])return {k:'dn',n:t.v};return {k:'v',v:{e:'#NAME?'}};}
+      case 'fn':{next();const args=[];if(peek()&&peek().t===')'){next();return {k:'fn',n:t.v,args};}
+        for(;;){if(peek()&&(peek().t===','||peek().t===')'))args.push({k:'v',v:null});else args.push(expr(1));const s=next();if(!s)throw new Error('Klammer fehlt');if(s.t===')')break;if(s.t!==',')throw new Error('Trennzeichen erwartet');}
+        return {k:'fn',n:t.v.replace(/^_XLFN\./,'').replace(/^_XLWS\./,''),args};}
+      case '(':{const e=expr(1);const c=next();if(!c||c.t!==')')throw new Error('Klammer fehlt');return e;}
+    }
+    throw new Error('Unerwartet: '+(t.raw||t.v||t.t));
+  }
+  const e=expr(1);if(i<toks.length)throw new Error('Formel fehlerhaft');return e;
+}
+
+/* ---------- Formeln: Auswertung ---------- */
+const ERR=e=>({e});const isErr=v=>v&&typeof v==='object'&&v.e;
+let memo=null,visiting=null;
+function sheetIdx(name,ctx){if(name==null)return ctx;const i=st.sheets.findIndex(s=>s.name.toLowerCase()===name.toLowerCase());return i;}
+function cellValue(si,r,c){
+  const sh=st.sheets[si];if(!sh||!sh.ws)return ERR('#REF!');
+  const el=cellEl(sh,r,c);if(!el)return null;
+  const f=kid(el,'f');
+  if(f&&f.textContent&&f.getAttribute('t')!=='array'&&memo){
+    const key=si+':'+r+':'+c;if(memo.has(key))return memo.get(key);
+    if(visiting.has(key))return ERR('#ZIRKEL');
+    visiting.add(key);let v;
+    try{v=evalNode(parseCached(f.textContent),si,r,c);if(v&&v.rng)v=topLeft(v);if(v===null)v=0;}
+    catch(e){v=e instanceof Unsup?{keep:true,v:rawValue(el)}:ERR('#WERT!');}
+    visiting.delete(key);memo.set(key,v);return v&&v.keep?v.v:v;
+  }
+  return rawValue(el);
+}
+const pcache=new Map();function parseCached(f){let p=pcache.get(f);if(!p){p=parse(f);pcache.set(f,p);}return p;}
+function rng(si,t){const s=sheetIdx(t.sheet,si);if(s<0)return ERR('#REF!');const b=t.b||t.a;const sh=st.sheets[s];
+  let r1=Math.min(t.a.r,b.r),r2=Math.max(t.a.r,b.r),c1=Math.min(t.a.c,b.c),c2=Math.max(t.a.c,b.c);
+  if(sh&&sh.ws){r2=Math.min(r2,Math.max(sh.maxR,r1));c2=Math.min(c2,Math.max(sh.maxC,c1));}
+  return {rng:true,si:s,r1,c1,r2,c2};}
+function topLeft(x){return cellValue(x.si,x.r1,x.c1);}
+function* cellsOf(x){for(let r=x.r1;r<=x.r2;r++)for(let c=x.c1;c<=x.c2;c++)yield cellValue(x.si,r,c);}
+function evalNode(n,si,r,c){
+  switch(n.k){
+    case 'v':return n.v;
+    case 'ref':{const x=rng(si,n.t);if(isErr(x))return x;if(!n.t.b)return cellValue(x.si,x.r1,x.c1);return x;}
+    case 'dn':{const d=st.defNames[n.n];if(/^#REF/.test(d))return ERR('#REF!');return evalNode(parseCached(d),si,r,c);}
+    case 'neg':{const v=num(sc(evalNode(n.a,si,r,c)));return isErr(v)?v:-v;}
+    case 'pct':{const v=num(sc(evalNode(n.a,si,r,c)));return isErr(v)?v:v/100;}
+    case 'bin':{
+      const a=sc(evalNode(n.a,si,r,c)),b=sc(evalNode(n.b,si,r,c));
+      if(isErr(a))return a;if(isErr(b))return b;
+      if(n.op==='&')return str(a)+str(b);
+      if(['=','<>','<','>','<=','>='].includes(n.op)){const k=cmp(a,b);return {'=':k===0,'<>':k!==0,'<':k<0,'>':k>0,'<=':k<=0,'>=':k>=0}[n.op];}
+      const x=num(a),y=num(b);if(isErr(x))return x;if(isErr(y))return y;
+      switch(n.op){case '+':return x+y;case '-':return x-y;case '*':return x*y;case '/':return y===0?ERR('#DIV/0!'):x/y;case '^':return Math.pow(x,y);}
+    }
+    case 'fn':{const f=FN[n.n];if(!f)throw new Unsup(n.n);return f(n.args.map(a=>()=>evalNode(a,si,r,c)),{si,r,c,args:n.args});}
+  }
+}
+const sc=v=>v&&v.rng?topLeft(v):v;
+function num(v){if(isErr(v))return v;if(v===null||v==='')return 0;if(typeof v==='number')return v;if(typeof v==='boolean')return v?1:0;const p=parseDE(String(v));return p&&typeof p.v==='number'?p.v:ERR('#WERT!');}
+function str(v){if(v===null)return '';if(typeof v==='boolean')return v?'WAHR':'FALSCH';if(typeof v==='number')return fmtGeneral(v);return String(v);}
+function truthy(v){if(typeof v==='string'){const u=v.toUpperCase();if(u==='WAHR'||u==='TRUE')return true;if(u==='FALSCH'||u==='FALSE')return false;return ERR('#WERT!');}return !!num(v);}
+function cmp(a,b){
+  const rank=v=>v===null?-1:typeof v==='number'?0:typeof v==='string'?1:2;
+  if(a===null)a=typeof b==='string'?'':0;if(b===null)b=typeof a==='string'?'':0;
+  const ra=rank(a),rb=rank(b);if(ra!==rb)return ra-rb;
+  if(typeof a==='string')return a.localeCompare(b,'de',{sensitivity:'base'});
+  return a<b?-1:a>b?1:0;
+}
+// alle Zahlen aus Argumenten (Bereiche: nur echte Zahlen)
+function nums(args,all){const out=[];for(const g of args){const v=g();if(v&&v.rng){for(const x of cellsOf(v)){if(isErr(x))throw x;if(typeof x==='number')out.push(x);else if(all&&x!==null)out.push(typeof x==='boolean'?+x:0);}}else{if(isErr(v))throw v;if(v===null)continue;const n=num(v);if(isErr(n))throw n;out.push(n);}}return out;}
+function flat(v){return v&&v.rng?[...cellsOf(v)]:[v];}
+function crit(c){
+  if(typeof c==='number'||typeof c==='boolean')return v=>cmp(v,c)===0;
+  const m=/^(<=|>=|<>|=|<|>)?(.*)$/.exec(String(c??''));const op=m[1]||'=';let t=m[2];
+  const p=parseDE(t);const val=p&&typeof p.v==='number'?p.v:t;
+  if(typeof val==='string'&&/[*?]/.test(val)&&(op==='='||op==='<>')){const re=new RegExp('^'+val.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$','i');return v=>op==='='?re.test(str(v)):!re.test(str(v));}
+  return v=>{if(val===''&&op==='=')return v===null||v==='';if(typeof val==='number'&&typeof v!=='number')return op==='<>';const k=cmp(v,val);return {'=':k===0,'<>':k!==0,'<':k<0,'>':k>0,'<=':k<=0,'>=':k>=0}[op];};
+}
+const wrap=fn=>(a,x)=>{try{return fn(a,x);}catch(e){if(isErr(e))return e;throw e;}};
+function rnd(x,d){const f=Math.pow(10,d);return Math.round((x+Math.sign(x)*1e-12)*f)/f;}
+const FN={
+  SUM:wrap(a=>nums(a).reduce((s,x)=>s+x,0)),
+  PRODUCT:wrap(a=>nums(a).reduce((s,x)=>s*x,1)),
+  AVERAGE:wrap(a=>{const n=nums(a);return n.length?n.reduce((s,x)=>s+x,0)/n.length:ERR('#DIV/0!');}),
+  MIN:wrap(a=>{const n=nums(a);return n.length?Math.min(...n):0;}),MAX:wrap(a=>{const n=nums(a);return n.length?Math.max(...n):0;}),
+  MEDIAN:wrap(a=>{const n=nums(a).sort((x,y)=>x-y);if(!n.length)return ERR('#ZAHL!');const m=n.length>>1;return n.length%2?n[m]:(n[m-1]+n[m])/2;}),
+  COUNT:a=>a.reduce((s,g)=>s+flat(g()).filter(x=>typeof x==='number').length,0),
+  COUNTA:a=>a.reduce((s,g)=>s+flat(g()).filter(x=>x!==null&&x!=='').length,0),
+  COUNTBLANK:a=>flat(a[0]()).filter(x=>x===null||x==='').length,
+  IF:(a)=>{const t=truthy(sc(a[0]()));if(isErr(t))return t;return t?(a[1]?a[1]():true):(a[2]?a[2]():false);},
+  IFERROR:a=>{const v=sc(a[0]());return isErr(v)?a[1]():v;},
+  AND:wrap(a=>{for(const g of a)for(const v of flat(g())){if(v===null)continue;const t=truthy(v);if(isErr(t))throw t;if(!t)return false;}return true;}),
+  OR:wrap(a=>{for(const g of a)for(const v of flat(g())){if(v===null)continue;const t=truthy(v);if(isErr(t))throw t;if(t)return true;}return false;}),
+  NOT:a=>{const t=truthy(sc(a[0]()));return isErr(t)?t:!t;},
+  ROUND:wrap(a=>{const x=num(sc(a[0]())),d=num(sc(a[1]?a[1]():0));if(isErr(x))throw x;return rnd(x,d);}),
+  ROUNDUP:wrap(a=>{const x=num(sc(a[0]())),d=num(sc(a[1]?a[1]():0));const f=Math.pow(10,d);return Math.sign(x)*Math.ceil(Math.abs(x)*f-1e-9)/f;}),
+  ROUNDDOWN:wrap(a=>{const x=num(sc(a[0]())),d=num(sc(a[1]?a[1]():0));const f=Math.pow(10,d);return Math.sign(x)*Math.floor(Math.abs(x)*f+1e-9)/f;}),
+  INT:wrap(a=>Math.floor(num(sc(a[0]())))),ABS:wrap(a=>Math.abs(num(sc(a[0]())))),
+  MOD:wrap(a=>{const x=num(sc(a[0]())),y=num(sc(a[1]()));if(y===0)return ERR('#DIV/0!');return x-y*Math.floor(x/y);}),
+  POWER:wrap(a=>Math.pow(num(sc(a[0]())),num(sc(a[1]())))),SQRT:wrap(a=>{const x=num(sc(a[0]()));return x<0?ERR('#ZAHL!'):Math.sqrt(x);}),
+  PI:()=>Math.PI,RAND:()=>Math.random(),
+  TODAY:()=>{const d=new Date();return dateToSerial(d);},
+  NOW:()=>{const d=new Date();return dateToSerial(d)+(d.getHours()*3600+d.getMinutes()*60+d.getSeconds())/86400;},
+  DATE:wrap(a=>{const y=num(sc(a[0]())),m=num(sc(a[1]())),d=num(sc(a[2]()));return Date.UTC(y,m-1,d)/86400000+25569;}),
+  YEAR:wrap(a=>serialToDate(num(sc(a[0]()))).getUTCFullYear()),MONTH:wrap(a=>serialToDate(num(sc(a[0]()))).getUTCMonth()+1),DAY:wrap(a=>serialToDate(num(sc(a[0]()))).getUTCDate()),
+  HOUR:wrap(a=>serialToDate(num(sc(a[0]()))).getUTCHours()),MINUTE:wrap(a=>serialToDate(num(sc(a[0]()))).getUTCMinutes()),
+  WEEKDAY:wrap(a=>{const d=serialToDate(num(sc(a[0]()))).getUTCDay();const t=a[1]?num(sc(a[1]())):1;return t===2?(d+6)%7+1:t===3?(d+6)%7:d+1;}),
+  DAYS:wrap(a=>Math.floor(num(sc(a[0]())))-Math.floor(num(sc(a[1]())))),
+  EDATE:wrap(a=>{const d=serialToDate(num(sc(a[0]())));return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+num(sc(a[1]())),d.getUTCDate())/86400000+25569;}),
+  EOMONTH:wrap(a=>{const d=serialToDate(num(sc(a[0]())));return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+num(sc(a[1]()))+1,0)/86400000+25569;}),
+  DATEDIF:wrap(a=>{const s=serialToDate(num(sc(a[0]()))),e=serialToDate(num(sc(a[1]())));const u=str(sc(a[2]())).toUpperCase();
+    let m=(e.getUTCFullYear()-s.getUTCFullYear())*12+e.getUTCMonth()-s.getUTCMonth();if(e.getUTCDate()<s.getUTCDate())m--;
+    if(u==='Y')return Math.floor(m/12);if(u==='M')return m;if(u==='D')return Math.round((e-s)/86400000);if(u==='YM')return m%12;return ERR('#ZAHL!');}),
+  LEN:a=>str(sc(a[0]())).length,UPPER:a=>str(sc(a[0]())).toUpperCase(),LOWER:a=>str(sc(a[0]())).toLowerCase(),TRIM:a=>str(sc(a[0]())).trim().replace(/\s+/g,' '),
+  LEFT:wrap(a=>str(sc(a[0]())).slice(0,a[1]?num(sc(a[1]())):1)),RIGHT:wrap(a=>{const s=str(sc(a[0]()));const n=a[1]?num(sc(a[1]())):1;return n?s.slice(-n):'';}),
+  MID:wrap(a=>str(sc(a[0]())).substr(num(sc(a[1]()))-1,num(sc(a[2]())))),
+  CONCATENATE:a=>a.map(g=>str(sc(g()))).join(''),CONCAT:a=>a.map(g=>flat(g()).map(str).join('')).join(''),
+  SUBSTITUTE:a=>str(sc(a[0]())).split(str(sc(a[1]()))).join(str(sc(a[2]()))),
+  FIND:wrap(a=>{const i=str(sc(a[1]())).indexOf(str(sc(a[0]())),(a[2]?num(sc(a[2]())):1)-1);return i<0?ERR('#WERT!'):i+1;}),
+  SEARCH:wrap(a=>{const i=str(sc(a[1]())).toLowerCase().indexOf(str(sc(a[0]())).toLowerCase(),(a[2]?num(sc(a[2]())):1)-1);return i<0?ERR('#WERT!'):i+1;}),
+  VALUE:a=>{const v=sc(a[0]());return num(v);},
+  TEXT:a=>{const v=sc(a[0]());const f=str(sc(a[1]())).replace(/,/g,'\u0002').replace(/\./g,',').replace(/\u0002/g,'.');return fmtValue(typeof v==='number'?v:num(v),f.replace(/T/g,'d').replace(/J/g,'y').replace(/M(?=M|$|[^a-z])/g,'m'));},
+  ISBLANK:a=>{const v=sc(a[0]());return v===null;},ISNUMBER:a=>typeof sc(a[0]())==='number',ISTEXT:a=>typeof sc(a[0]())==='string',ISERROR:a=>!!isErr(sc(a[0]())),
+  ROW:(a,x)=>a.length&&x.args[0].k==='ref'?x.args[0].t.a.r:x.r,COLUMN:(a,x)=>a.length&&x.args[0].k==='ref'?x.args[0].t.a.c:x.c,
+  SUMIF:wrap(a=>{const R=a[0](),C=crit(sc(a[1]())),S=a[2]?a[2]():R;const rv=flat(R),sv=S&&S.rng?[...cellsOf({...S,r2:S.r1+(R.r2-R.r1),c2:S.c1+(R.c2-R.c1)})]:flat(S);let s=0;rv.forEach((v,i)=>{if(C(v)&&typeof sv[i]==='number')s+=sv[i];});return s;}),
+  AVERAGEIF:wrap(a=>{const R=a[0](),C=crit(sc(a[1]())),S=a[2]?a[2]():R;const rv=flat(R),sv=S&&S.rng?[...cellsOf({...S,r2:S.r1+(R.r2-R.r1),c2:S.c1+(R.c2-R.c1)})]:flat(S);let s=0,n=0;rv.forEach((v,i)=>{if(C(v)&&typeof sv[i]==='number'){s+=sv[i];n++;}});return n?s/n:ERR('#DIV/0!');}),
+  COUNTIF:wrap(a=>{const C=crit(sc(a[1]()));return flat(a[0]()).filter(C).length;}),
+  SUMIFS:wrap(a=>{const S=flat(a[0]());const conds=[];for(let i=1;i<a.length;i+=2)conds.push([flat(a[i]()),crit(sc(a[i+1]()))]);let s=0;S.forEach((v,k)=>{if(typeof v==='number'&&conds.every(([R,C])=>C(R[k])))s+=v;});return s;}),
+  COUNTIFS:wrap(a=>{const conds=[];for(let i=0;i<a.length;i+=2)conds.push([flat(a[i]()),crit(sc(a[i+1]()))]);const n=conds[0][0].length;let s=0;for(let k=0;k<n;k++)if(conds.every(([R,C])=>C(R[k])))s++;return s;}),
+  LARGE:wrap(a=>{const n=nums([a[0]]).sort((x,y)=>y-x);const k=num(sc(a[1]()));return n[k-1]??ERR('#ZAHL!');}),
+  SMALL:wrap(a=>{const n=nums([a[0]]).sort((x,y)=>x-y);const k=num(sc(a[1]()));return n[k-1]??ERR('#ZAHL!');}),
+  RANK:wrap(a=>{const v=num(sc(a[0]()));const n=nums([a[1]]);const asc=a[2]&&num(sc(a[2]()));return 1+n.filter(x=>asc?x<v:x>v).length;}),
+  VLOOKUP:wrap(a=>{const key=sc(a[0]()),T=a[1](),ci=num(sc(a[2]())),approx=a[3]?truthy(sc(a[3]())):true;if(!T.rng)return ERR('#NV');
+    let hit=-1;for(let r=T.r1;r<=T.r2;r++){const v=cellValue(T.si,r,T.c1);if(approx){if(v!==null&&cmp(v,key)<=0)hit=r;else if(v!==null&&cmp(v,key)>0)break;}else if(v!==null&&cmp(v,key)===0){hit=r;break;}}
+    return hit<0?ERR('#NV'):cellValue(T.si,hit,T.c1+ci-1);}),
+  HLOOKUP:wrap(a=>{const key=sc(a[0]()),T=a[1](),ri=num(sc(a[2]())),approx=a[3]?truthy(sc(a[3]())):true;if(!T.rng)return ERR('#NV');
+    let hit=-1;for(let c=T.c1;c<=T.c2;c++){const v=cellValue(T.si,T.r1,c);if(approx){if(v!==null&&cmp(v,key)<=0)hit=c;else if(v!==null)break;}else if(v!==null&&cmp(v,key)===0){hit=c;break;}}
+    return hit<0?ERR('#NV'):cellValue(T.si,T.r1+ri-1,hit);}),
+  MATCH:wrap(a=>{const key=sc(a[0]()),vals=flat(a[1]()),t=a[2]?num(sc(a[2]())):1;for(let i=0;i<vals.length;i++){if(t===0&&vals[i]!==null&&cmp(vals[i],key)===0)return i+1;}if(t===0)return ERR('#NV');let h=-1;vals.forEach((v,i)=>{if(v!==null&&(t>0?cmp(v,key)<=0:cmp(v,key)>=0))h=i;});return h<0?ERR('#NV'):h+1;}),
+  INDEX:wrap(a=>{const T=a[0]();if(!T.rng)return T;const r=a[1]?num(sc(a[1]())):1,c=a[2]?num(sc(a[2]())):1;const rr=T.r1+(r||1)-1,cc=T.c1+(c||1)-1;if(rr>T.r2||cc>T.c2)return ERR('#BEZUG!');return cellValue(T.si,rr,cc);}),
+  XLOOKUP:wrap(a=>{const key=sc(a[0]()),L=flat(a[1]()),R=flat(a[2]());const i=L.findIndex(v=>v!==null&&cmp(v,key)===0);return i<0?(a[3]?a[3]():ERR('#NV')):R[i];}),
+};
+FN.NETWORKDAYS=wrap(a=>{let s=Math.floor(num(sc(a[0]()))),e=Math.floor(num(sc(a[1]())));let n=0;const st1=Math.min(s,e),en=Math.max(s,e);for(let d=st1;d<=en;d++){const w=serialToDate(d).getUTCDay();if(w&&w<6)n++;}return s<=e?n:-n;});
+FN.WORKDAY=wrap(a=>{let d=Math.floor(num(sc(a[0]())));let k=num(sc(a[1]()));const dir=k<0?-1:1;k=Math.abs(k);while(k>0){d+=dir;const w=serialToDate(d).getUTCDay();if(w&&w<6)k--;}return d;});
+// deutsche Fehlernamen
+const ERR_DE={'#DIV/0!':'#DIV/0!','#VALUE!':'#WERT!','#REF!':'#BEZUG!','#NAME?':'#NAME?','#NUM!':'#ZAHL!','#N/A':'#NV','#NULL!':'#NULL!'};
+const ERR_EN=Object.fromEntries(Object.entries(ERR_DE).map(([e,d])=>[d,e]));
+
+function recalc(){
+  memo=new Map();visiting=new Set();
+  for(let si=0;si<st.sheets.length;si++){const sh=st.sheets[si];if(!sh.ws)continue;
+    for(const el of sh.cells.values()){
+      const f=kid(el,'f');if(!f||!f.textContent||f.getAttribute('t')==='array')continue;
+      const p=parseRef(el.getAttribute('r'));const v=cellValue(si,p.r,p.c);
+      const key=si+':'+p.r+':'+p.c;const m=memo.get(key);if(m&&m.keep)continue;
+      writeCached(sh,el,v);
+    }}
+  memo=null;visiting=null;
+}
+function writeCached(sh,el,v){
+  let t=null,txt='';
+  if(v===null||v===undefined){txt='0';}
+  else if(isErr(v)){t='e';txt=ERR_EN[v.e]||v.e;if(v.e==='#ZIRKEL'){txt='#REF!';}}
+  else if(typeof v==='boolean'){t='b';txt=v?'1':'0';}
+  else if(typeof v==='string'){t='str';txt=v;}
+  else txt=String(+v.toPrecision(15));
+  let ve=kid(el,'v');const oldT=el.getAttribute('t');
+  if(ve&&ve.textContent===txt&&(oldT||null)===t)return;
+  if(!ve){ve=mk(el.ownerDocument,'v');el.appendChild(ve);}
+  ve.textContent=txt;if(t)el.setAttribute('t',t);else el.removeAttribute('t');touch(sh.path);
+}
+
+/* ---------- Eingaben verstehen ---------- */
+function parseDE(s){
+  s=s.trim();if(s==='')return null;
+  let m;
+  if((m=/^([+-]?)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?\s*(%|€|EUR)?$/i.exec(s))){
+    const v=+(m[1]+m[2].replace(/\./g,'')+(m[3]?'.'+m[3]:''));
+    if(m[4]==='%')return {v:v/100,fmt:m[3]?10:9};
+    if(m[4])return {v,fmt:'cur'};
+    return {v};
+  }
+  if((m=/^([+-]?)(\d+)\.(\d+)$/.exec(s)))return {v:+(m[1]+m[2]+'.'+m[3])};
+  if((m=/^(€)\s*([+-]?\d+(?:,\d+)?)$/.exec(s)))return {v:+m[2].replace(',','.'),fmt:'cur'};
+  if((m=/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})?$/.exec(s))){let y=m[3]?+m[3]:new Date().getFullYear();if(y<100)y+=y<50?2000:1900;const d=Date.UTC(y,+m[2]-1,+m[1]);if(!isNaN(d))return {v:d/86400000+25569-(st.d1904?1462:0),fmt:14};}
+  if((m=/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(s)))return {v:(+m[1]*3600+ +m[2]*60+ +(m[3]||0))/86400,fmt:20};
+  if(/^(wahr|true)$/i.test(s))return {v:true};if(/^(falsch|false)$/i.test(s))return {v:false};
+  return null;
+}
+
+/* ---------- Darstellung ---------- */
+const MAXR_SHOW=3000;
+function cw(sh,c){if(sh.hiddenC.has(c))return 0;const w=sh.colW[c]??sh.defW;return Math.round(w*7+5);}
+function render(keepScroll=true){
+  const g=$('#grid');const sh=st.sheets[st.cur];
+  if(!sh.ws){g.innerHTML='<p class="hint" style="padding:20px">Dieses Blatt ist ein Diagrammblatt und kann hier nicht angezeigt werden.</p>';renderTabs();return;}
+  const sx=g.scrollLeft,sy=g.scrollTop;
+  const R=Math.min(MAXR_SHOW,Math.max(sh.maxR+15,40,st.sel.r2+5)),C=Math.min(200,Math.max(sh.maxC+4,12,st.sel.c2+3));
+  const cover=new Map();const mStart=new Map();
+  for(const m of sh.merges){mStart.set(m.r1*20000+m.c1,m);for(let r=m.r1;r<=m.r2;r++)for(let c=m.c1;c<=m.c2;c++)if(r!==m.r1||c!==m.c1)cover.set(r*20000+c,1);}
+  const S=st.S;const s=st.sel;
+  let tw=44;for(let c=1;c<=C;c++)tw+=cw(sh,c);
+  let h=`<table class="sh" style="width:${tw}px"><colgroup><col style="width:44px">`;
+  for(let c=1;c<=C;c++)h+=`<col style="width:${cw(sh,c)}px">`;
+  h+='</colgroup><thead><tr><th class="corner"></th>';
+  for(let c=1;c<=C;c++)h+=`<th data-hc="${c}" class="${c>=s.c1&&c<=s.c2?'hs':''}">${colName(c)}</th>`;
+  h+='</tr></thead><tbody>';
+  for(let r=1;r<=R;r++){
+    const row=sh.rows.get(r);let rh=row&&row.getAttribute('ht')?Math.round(+row.getAttribute('ht')*4/3):22;
+    if(row&&['1','true'].includes(row.getAttribute('hidden')))rh=0;
+    h+=`<tr style="height:${rh}px${rh?'':';display:none'}"><th data-hr="${r}" class="${r>=s.r1&&r<=s.r2?'hs':''}">${r}</th>`;
+    for(let c=1;c<=C;c++){
+      const k=r*20000+c;if(cover.has(k))continue;
+      const el=sh.cells.get(k);let span='';const m=mStart.get(k);if(m)span=` rowspan="${m.r2-m.r1+1}" colspan="${m.c2-m.c1+1}"`;
+      let cls=[],sty='';let txt='';
+      const xi=el&&el.getAttribute('s')!==null?+el.getAttribute('s'):(row&&row.getAttribute('customFormat')==='1'?+(row.getAttribute('s')||0):0);
+      const xf=S.xfs[xi];
+      const v=el?rawValue(el):null;
+      if(xf){
+        const f=S.fonts[xf.font];if(f){if(f.b)sty+='font-weight:700;';if(f.i)sty+='font-style:italic;';if(f.u||f.s)sty+=`text-decoration:${f.u?'underline ':''}${f.s?'line-through':''};`;if(f.color&&f.color!=='#000000')sty+=`color:${f.color};`;if(f.sz&&f.sz!==11)sty+=`font-size:${(f.sz*4/3).toFixed(1)}px;`;}
+        const fill=S.fills[xf.fill];if(fill)sty+=`background-color:${fill};`;
+        const b=S.borders[xf.border];if(b)for(const side in b)sty+=`border-${side}:${/medium|thick|double/.test(b[side].style)?2:1}px ${b[side].style.includes('dash')||b[side].style.includes('dot')?'dashed':'solid'} ${b[side].color};`;
+        if(xf.h&&xf.h!=='general')sty+=`text-align:${{centerContinuous:'center',distributed:'center',fill:'left',justify:'justify'}[xf.h]||xf.h};`;
+        if(xf.v)sty+=`vertical-align:${xf.v==='center'?'middle':xf.v==='top'?'top':'bottom'};`;
+        if(xf.wrap)cls.push('wrap');
+      }
+      if(v!==null){
+        let code=xf?fmtCode(xf.fmt):'General';
+        txt=fmtValue(isErr(v)?{e:ERR_DE[v.e]||v.e}:v,code);
+        if(typeof v==='number'&&(!xf||!xf.h||xf.h==='general'))cls.push('num');
+        if(typeof v==='boolean'&&(!xf||!xf.h))sty+='text-align:center;';
+        if(isErr(v))cls.push('err');
+        const cm=/^\[(Red|Rot|Blue|Blau|Green|Grün)\]/i.exec((code.split(';')[typeof v==='number'&&v<0?1:0])||'');if(cm)sty+=`color:${{red:'#c00',rot:'#c00',blue:'#00c',blau:'#00c',green:'#080',grün:'#080'}[cm[1].toLowerCase()]};`;
+      }
+      if(r>=s.r1&&r<=s.r2&&c>=s.c1&&c<=s.c2)cls.push('sel');
+      if(r===s.ar&&c===s.ac)cls.push('act');
+      h+=`<td data-r="${r}" data-c="${c}"${span}${cls.length?` class="${cls.join(' ')}"`:''}${sty?` style="${sty}"`:''}>${esc(txt)}</td>`;
+    }
+    h+='</tr>';
+  }
+  h+='</tbody></table>';
+  if(sh.maxR>MAXR_SHOW)h+=`<p class="hint" style="padding:10px">Es werden die ersten ${MAXR_SHOW} Zeilen angezeigt (Blatt hat ${sh.maxR}).</p>`;
+  g.innerHTML=h;
+  if(keepScroll){g.scrollLeft=sx;g.scrollTop=sy;}
+  renderTabs();updFbar();
+}
+function renderTabs(){
+  $('#tabs').innerHTML=st.sheets.map((s,i)=>s.hidden?'':`<button data-si="${i}" class="${i===st.cur?'on':''}">${esc(s.name)}</button>`).join('')+'<button id="tAdd" title="Neues Blatt">＋</button>';
+}
+function updFbar(){
+  const s=st.sel;const sh=st.sheets[st.cur];
+  $('#cref').textContent=(s.r1!==s.r2||s.c1!==s.c2)?refName(s.r1,s.c1)+':'+refName(s.r2,s.c2):refName(s.ar,s.ac);
+  if(st.editing)return;
+  const el=sh&&sh.ws?cellEl(sh,s.ar,s.ac):null;
+  $('#fx').value=el?inputText(el):'';
+}
+function inputText(el){
+  const f=kid(el,'f');if(f&&f.textContent)return '='+toGerman(f.textContent);
+  const v=rawValue(el);if(v===null)return '';
+  if(typeof v==='number'){const xf=st.S.xfs[+(el.getAttribute('s')||0)];const code=xf?fmtCode(xf.fmt):'General';
+    if(isDateFmt(code)){const d=serialToDate(v);const hasT=v%1!==0;return fmtDate(v,hasT?'dd.mm.yyyy hh:mm':'dd.mm.yyyy');}
+    if(/%/.test(code))return fmtGeneral(+(v*100).toPrecision(12))+'%';
+    return fmtGeneral(v);}
+  if(typeof v==='boolean')return v?'WAHR':'FALSCH';
+  if(isErr(v))return ERR_DE[v.e]||v.e;
+  return String(v);
+}
+function scrollToSel(){
+  const td=$(`#grid td[data-r="${st.sel.ar}"][data-c="${st.sel.ac}"]`);if(!td)return;
+  const g=$('#grid');const gr=g.getBoundingClientRect(),r=td.getBoundingClientRect();
+  if(r.right>gr.right)g.scrollLeft+=r.right-gr.right+20;if(r.left<gr.left+44)g.scrollLeft-=gr.left+44-r.left+10;
+  if(r.bottom>gr.bottom)g.scrollTop+=r.bottom-gr.bottom+10;if(r.top<gr.top+24)g.scrollTop-=gr.top+24-r.top+10;
+}
+function paintSel(){
+  const s=st.sel;
+  for(const td of $('#grid').querySelectorAll('td.sel,td.act'))td.classList.remove('sel','act');
+  for(const th of $('#grid').querySelectorAll('th.hs'))th.classList.remove('hs');
+  for(const td of $('#grid').querySelectorAll('td[data-r]')){const r=+td.dataset.r,c=+td.dataset.c;if(r>=s.r1&&r<=s.r2&&c>=s.c1&&c<=s.c2)td.classList.add('sel');if(r===s.ar&&c===s.ac)td.classList.add('act');}
+  for(const th of $('#grid').querySelectorAll('th[data-hc]')){const c=+th.dataset.hc;if(c>=s.c1&&c<=s.c2)th.classList.add('hs');}
+  for(const th of $('#grid').querySelectorAll('th[data-hr]')){const r=+th.dataset.hr;if(r>=s.r1&&r<=s.r2)th.classList.add('hs');}
+  updFbar();
+}
+function setSel(r1,c1,r2,c2,ar,ac){
+  const sh=st.sheets[st.cur];
+  // verbundene Zellen vollständig einschließen
+  let changed=true;while(changed){changed=false;for(const m of sh.merges||[]){if(m.r1<=Math.max(r1,r2)&&m.r2>=Math.min(r1,r2)&&m.c1<=Math.max(c1,c2)&&m.c2>=Math.min(c1,c2)){const a=Math.min(r1,r2,m.r1),b=Math.max(r1,r2,m.r2),c=Math.min(c1,c2,m.c1),d=Math.max(c1,c2,m.c2);if(a!==Math.min(r1,r2)||b!==Math.max(r1,r2)||c!==Math.min(c1,c2)||d!==Math.max(c1,c2)){r1=a;r2=b;c1=c;c2=d;changed=true;}}}}
+  st.sel={r1:Math.min(r1,r2),c1:Math.min(c1,c2),r2:Math.max(r1,r2),c2:Math.max(c1,c2),ar:ar??r1,ac:ac??c1};
+  const need=st.sel.r2>(+($('#grid tbody tr:last-child th')||{textContent:0}).textContent||0)-3||st.sel.c2>($('#grid thead tr').children.length-4);
+  if(need)render();else paintSel();
+}
+
+/* ---------- Bedienung Raster ---------- */
+let downAt=null;
+$('#grid').addEventListener('pointerdown',e=>{
+  if(st.editing&&$('#fx').value.startsWith('=')&&(e.target.closest('td[data-r]')||e.target.closest('th')))e.preventDefault();
+  downAt={x:e.clientX,y:e.clientY,t:e.target,shift:e.shiftKey};
+});
+$('#grid').addEventListener('click',e=>{
+  if(!downAt||Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)>8)return;
+  const td=e.target.closest('td[data-r]'),th=e.target.closest('th');
+  // Beim Formel-Tippen: angetippte Zelle als Bezug einfügen
+  if(st.editing&&$('#fx').value.startsWith('=')&&(td||th)){
+    const fx=$('#fx');let ref;
+    if(td)ref=refName(+td.dataset.r,+td.dataset.c);else if(th&&th.dataset.hc)ref=colName(+th.dataset.hc)+':'+colName(+th.dataset.hc);else if(th&&th.dataset.hr)ref=th.dataset.hr+':'+th.dataset.hr;
+    if(ref){const p=fx.selectionStart??fx.value.length;const before=fx.value.slice(0,p);
+      // Bereich bilden, wenn direkt nach einem Bezug ':' getippt wurde
+      fx.value=before+ref+fx.value.slice(fx.selectionEnd??p);fx.focus();const np=before.length+ref.length;fx.setSelectionRange(np,np);}
+    return;
+  }
+  if(st.editing)commit(false);
+  if(td){
+    const r=+td.dataset.r,c=+td.dataset.c;
+    if(st.rangeMode||downAt.shift)setSel(st.sel.ar,st.sel.ac,r,c,st.sel.ar,st.sel.ac);
+    else if(r===st.sel.ar&&c===st.sel.ac&&st.sel.r1===st.sel.r2&&st.sel.c1===st.sel.c2){startEdit();}
+    else setSel(r,c,r,c);
+  }else if(th&&th.dataset.hc){const c=+th.dataset.hc;const sh=st.sheets[st.cur];if(st.rangeMode)setSel(1,st.sel.ac,Math.max(sh.maxR,1),c,1,st.sel.ac);else setSel(1,c,Math.max(sh.maxR,1),c,1,c);}
+  else if(th&&th.dataset.hr){const r=+th.dataset.hr;const sh=st.sheets[st.cur];if(st.rangeMode)setSel(st.sel.ar,1,r,Math.max(sh.maxC,1),st.sel.ar,1);else setSel(r,1,r,Math.max(sh.maxC,1),r,1);}
+});
+// Maus: Bereich ziehen
+$('#grid').addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||!(e.buttons&1)||!downAt||st.editing)return;
+  const td=document.elementFromPoint(e.clientX,e.clientY)?.closest('td[data-r]');if(!td)return;
+  const r=+td.dataset.r,c=+td.dataset.c;const t0=downAt.t.closest&&downAt.t.closest('td[data-r]');if(!t0)return;
+  const r0=+t0.dataset.r,c0=+t0.dataset.c;if(r!==st.sel.r2||c!==st.sel.c2||r0!==st.sel.ar)setSel(r0,c0,r,c,r0,c0);
+});
+$('#grid').addEventListener('dblclick',e=>{if(e.target.closest('td[data-r]'))startEdit();});
+$('#tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='tAdd')return addSheet();
+  const i=+b.dataset.si;if(i===st.cur)return sheetMenu(i);
+  if(st.editing)commit(false);st.cur=i;st.sel={r1:1,c1:1,r2:1,c2:1,ar:1,ac:1};render(false);
+});
+function startEdit(){const fx=$('#fx');st.editing=true;fx.focus();const n=fx.value.length;fx.setSelectionRange(n,n);}
+$('#fx').addEventListener('focus',()=>{st.editing=true;});
+$('#fx').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();commit(true);}
+  else if(e.key==='Escape'){cancelEdit();}
+  else if(e.key==='Tab'){e.preventDefault();commit(false);move(0,1);}
+});
+$('#fOk').onmousedown=e=>e.preventDefault();
+$('#fOk').onclick=()=>{if(st.editing)commit(true);else startEdit();};
+$('#fX').onmousedown=e=>e.preventDefault();
+$('#fX').onclick=cancelEdit;
+function cancelEdit(){st.editing=false;$('#fx').blur();updFbar();}
+function move(dr,dc){const s=st.sel;const r=Math.max(1,s.ar+dr),c=Math.max(1,s.ac+dc);setSel(r,c,r,c);scrollToSel();}
+document.addEventListener('keydown',e=>{
+  if(document.body.classList.contains('leer')||e.target.closest('input,textarea,.modal'))return;
+  const k=e.key;
+  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return;}
+  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='y'){e.preventDefault();redo();return;}
+  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='c'){e.preventDefault();copySel();return;}
+  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='v'){e.preventDefault();pasteSel();return;}
+  const dir={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1],Enter:[1,0],Tab:[0,1]}[k];
+  if(dir){e.preventDefault();if(e.shiftKey&&k.startsWith('Arrow')){const s=st.sel;setSel(s.ar,s.ac,Math.max(1,s.r2+dir[0]),Math.max(1,s.c2+dir[1]),s.ar,s.ac);}else move(...dir);return;}
+  if(k==='Delete'||k==='Backspace'){e.preventDefault();clearSel();return;}
+  if(k==='F2'){e.preventDefault();startEdit();return;}
+  if(k.length===1&&!e.ctrlKey&&!e.metaKey){e.preventDefault();$('#fx').value=k;startEdit();}
+});
+
+/* ---------- Eintragen ---------- */
+function commit(down){
+  const fx=$('#fx');const val=fx.value;st.editing=false;fx.blur();
+  const sh=st.sheets[st.cur];const {ar,ac}=st.sel;
+  const el0=cellEl(sh,ar,ac);const before=el0?inputText(el0):'';
+  if(val!==before){
+    const err=writeInput(sh,ar,ac,val,true);
+    if(err){toast(err,4000);}
+  }
+  render();if(down)move(1,0);
+}
+function writeInput(sh,r,c,val,withUndo){
+  let fEn=null;
+  if(val.startsWith('=')&&val.length>1){
+    try{fEn=toEnglish(val.slice(1));parse(fEn);}catch(e){if(!(e instanceof Unsup))return 'Formel nicht verstanden: '+e.message;}
+  }
+  if(withUndo)pushUndo();
+  const el=ensureCell(sh,r,c);
+  if(fEn!==null){setFormula(el,fEn);}
+  else if(val===''){clearVal(el);}
+  else{
+    const p=parseDE(val);
+    if(p&&typeof p.v==='boolean')setBool(el,p.v);
+    else if(p){setNum(el,p.v);
+      if(p.fmt){const xi=+(el.getAttribute('s')||0);const cur=st.S.xfs[xi];
+        if(!cur||/^general$/i.test(fmtCode(cur.fmt))||(p.fmt===14&&!isDateFmt(fmtCode(cur.fmt)))){const id=p.fmt==='cur'?fmtId('#,##0.00\\ "€"'):p.fmt;el.setAttribute('s',''+styleWith(xi,{fmt:id}));}}}
+    else setStr(el,val.startsWith("'")?val.slice(1):val);
+  }
+  touch(sh.path);indexSheet(sh);recalc();scheduleAutosave();
+  return null;
+}
+
+/* ---------- Formatvorlagen erzeugen ---------- */
+function stylesRoot(){
+  if(!st.stDoc){toast('Datei hat keine Formatvorlagen');return null;}
+  return st.stDoc.documentElement;
+}
+function listEl(name,before){const r=stylesRoot();let e=kid(r,name);if(!e){e=mk(st.stDoc,name,{count:'0'});const ref=before.map(n=>kid(r,n)).find(Boolean);r.insertBefore(e,ref||null);}return e;}
+function addTo(list,el){list.appendChild(el);list.setAttribute('count',''+kids(list,el.localName).length);return kids(list,el.localName).length-1;}
+function fmtId(code){
+  for(const [id,c] of Object.entries(st.S.fmts))if(c===code)return +id;
+  for(const [id,c] of Object.entries(BUILTIN_FMT))if(c===code)return +id;
+  const nf=listEl('numFmts',['fonts','fills','borders','cellStyleXfs','cellXfs']);
+  let id=164;while(st.S.fmts[id])id++;
+  addTo(nf,mk(st.stDoc,'numFmt',{numFmtId:''+id,formatCode:code}));st.S.fmts[id]=code;touch(st.stPath);return id;
+}
+// Neue/gleiche XF mit Änderungen
+function styleWith(xi,ch){
+  const root=stylesRoot();if(!root)return xi;
+  const xfs=kid(root,'cellXfs');const base=kids(xfs,'xf')[xi]||kids(xfs,'xf')[0];
+  const x=base.cloneNode(true);const d=st.stDoc;
+  if(ch.fmt!==undefined){x.setAttribute('numFmtId',''+ch.fmt);x.setAttribute('applyNumberFormat','1');}
+  if(ch.font){
+    const fonts=kid(root,'fonts');const fe=kids(fonts,'font')[+(x.getAttribute('fontId')||0)].cloneNode(true);
+    const order=['b','i','strike','condense','extend','outline','shadow','u','vertAlign','sz','color','name','family','charset','scheme'];
+    const put=(n,attrs)=>{for(const o of kids(fe,n))fe.removeChild(o);if(!attrs)return;const e=mk(d,n,attrs);const idx=order.indexOf(n);const after=[...fe.children].find(c=>order.indexOf(c.localName)>idx);fe.insertBefore(e,after||null);};
+    if('b' in ch.font)put('b',ch.font.b?{}:null);
+    if('i' in ch.font)put('i',ch.font.i?{}:null);
+    if('color' in ch.font)put('color',ch.font.color?{rgb:'FF'+ch.font.color}:null);
+    // gleiche Schrift schon vorhanden?
+    const s=new XMLSerializer().serializeToString(fe);let id=kids(fonts,'font').findIndex(f=>new XMLSerializer().serializeToString(f)===s);
+    if(id<0)id=addTo(fonts,fe);x.setAttribute('fontId',''+id);x.setAttribute('applyFont','1');
+  }
+  if('fill' in ch){
+    const fills=kid(root,'fills');let id=0;
+    if(ch.fill){const f=mk(d,'fill');const p=mk(d,'patternFill',{patternType:'solid'});p.appendChild(mk(d,'fgColor',{rgb:'FF'+ch.fill}));p.appendChild(mk(d,'bgColor',{indexed:'64'}));f.appendChild(p);
+      const s=new XMLSerializer().serializeToString(f);id=kids(fills,'fill').findIndex(q=>new XMLSerializer().serializeToString(q)===s);if(id<0)id=addTo(fills,f);}
+    x.setAttribute('fillId',''+id);x.setAttribute('applyFill','1');
+  }
+  if('border' in ch){
+    const bs=kid(root,'borders');let id=0;
+    if(ch.border){const b=mk(d,'border');for(const sd of ['left','right','top','bottom']){const e=mk(d,sd,{style:'thin'});e.appendChild(mk(d,'color',{indexed:'64'}));b.appendChild(e);}b.appendChild(mk(d,'diagonal'));
+      const s=new XMLSerializer().serializeToString(b);id=kids(bs,'border').findIndex(q=>new XMLSerializer().serializeToString(q)===s);if(id<0)id=addTo(bs,b);}
+    x.setAttribute('borderId',''+id);x.setAttribute('applyBorder','1');
+  }
+  if(ch.align){
+    let al=kid(x,'alignment');if(!al){al=mk(d,'alignment');x.insertBefore(al,x.firstChild);}
+    for(const k in ch.align){if(ch.align[k]===null)al.removeAttribute(k);else al.setAttribute(k,ch.align[k]);}
+    if(!al.attributes.length)x.removeChild(al);x.setAttribute('applyAlignment','1');
+  }
+  const s=new XMLSerializer().serializeToString(x);
+  let id=kids(xfs,'xf').findIndex(q=>new XMLSerializer().serializeToString(q)===s);
+  if(id<0)id=addTo(xfs,x);
+  touch(st.stPath);buildStyles();return id;
+}
+function selCells(fn){
+  const sh=st.sheets[st.cur];const s=st.sel;
+  const big=(s.r2-s.r1+1)*(s.c2-s.c1+1)>20000;
+  if(big)return toast('Bereich zu groß – bitte kleiner markieren');
+  for(let r=s.r1;r<=s.r2;r++)for(let c=s.c1;c<=s.c2;c++)fn(ensureCell(sh,r,c),r,c);
+  touch(sh.path);
+}
+function formatSel(chFn){
+  pushUndo();const cache=new Map();
+  selCells(el=>{const xi=+(el.getAttribute('s')||0);let n=cache.get(xi);if(n===undefined){n=styleWith(xi,chFn(st.S.xfs[xi]||{}));cache.set(xi,n);}el.setAttribute('s',''+n);});
+  indexSheet(st.sheets[st.cur]);render();scheduleAutosave();
+}
+const actXf=()=>{const el=cellEl(st.sheets[st.cur],st.sel.ar,st.sel.ac);return st.S.xfs[el?+(el.getAttribute('s')||0):0]||{};};
+const actFont=()=>st.S.fonts[actXf().font]||{};
+const FILLS=[['FFF2CC','Gelb'],['E2EFDA','Grün'],['DDEBF7','Blau'],['FCE4D6','Orange'],['EDEDED','Grau'],['F8CBAD','Lachs'],['C6EFCE','Hellgrün'],['FFC7CE','Rot'],['BDD7EE','Mittelblau'],['FFE699','Gold']];
+const FCOL=[['000000','Schwarz'],['C00000','Dunkelrot'],['FF0000','Rot'],['ED7D31','Orange'],['00B050','Grün'],['0070C0','Blau'],['1F3864','Dunkelblau'],['7030A0','Lila'],['808080','Grau'],['FFFFFF','Weiß']];
+function palette(title,cols,cb,noneLabel){
+  const m=modal(`<h2>${title}</h2><div class="pal">${cols.map(([h,n])=>`<button data-h="${h}" style="background:#${h};color:${['000000','C00000','1F3864','7030A0','0070C0','00B050','FF0000'].includes(h)?'#fff':'#000'}">${n}</button>`).join('')}</div><div class="row">${noneLabel?`<button data-h="">${noneLabel}</button>`:''}<button data-close>Abbrechen</button></div>`);
+  m.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{closeModal();cb(b.dataset.h||null);});
+}
+const NUMFMTS=[['Standard',0,'1234,5'],['Zahl 0,00','#,##0.00','1.234,50'],['Ganzzahl','#,##0','1.235'],['Euro','#,##0.00\\ "€"','1.234,50 €'],['Prozent','0%','12%'],['Prozent 0,0','0.0%','12,3%'],['Datum',14,'21.12.2026'],['Datum lang','d. mmmm yyyy','21. Dezember 2026'],['Uhrzeit','hh:mm','14:30'],['Text','@','als Text']];
+$('#toolbar').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault();});
+$('#toolbar').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;if(st.editing)commit(false);
+  const f=b.dataset.f;
+  if(f==='bold'){const on=!actFont().b;formatSel(()=>({font:{b:on}}));}
+  else if(f==='italic'){const on=!actFont().i;formatSel(()=>({font:{i:on}}));}
+  else if(f==='fill')palette('Füllfarbe',FILLS,h=>formatSel(()=>({fill:h})),'Keine Füllung');
+  else if(f==='color')palette('Schriftfarbe',FCOL,h=>formatSel(()=>({font:{color:h}})),'Automatisch');
+  else if(['left','center','right'].includes(f)){const cur=actXf().h;formatSel(()=>({align:{horizontal:cur===f?null:f}}));}
+  else if(f==='wrap'){const on=!actXf().wrap;formatSel(()=>({align:{wrapText:on?'1':null}}));}
+  else if(f==='border'){const on=!st.S.borders[actXf().border]||!Object.keys(st.S.borders[actXf().border]).length;formatSel(()=>({border:on}));}
+  else if(f==='numfmt'){
+    const m=modal(`<h2>Zahlenformat</h2><div class="menu">${NUMFMTS.map(([n,c,ex],i)=>`<button data-i="${i}">${n} <span class="hint" style="float:right">${ex}</span></button>`).join('')}</div><div class="row"><button data-close>Abbrechen</button></div>`);
+    m.querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>{closeModal();const c=NUMFMTS[+x.dataset.i][1];const id=typeof c==='number'?c:fmtId(c);formatSel(()=>({fmt:id}));});
+  }
+  else if(f==='merge')toggleMerge();
+  else if(b.id==='bUndo')undo();else if(b.id==='bRedo')redo();
+  else if(b.id==='bRange'){st.rangeMode=!st.rangeMode;b.classList.toggle('on',st.rangeMode);toast(st.rangeMode?'Bereich: jetzt die Endzelle antippen':'Bereich aus');}
+  else if(b.id==='bSum')autoSum();
+  else if(b.id==='bFill')fillDown();
+  else if(b.id==='bCopy')copySel();else if(b.id==='bPaste')pasteSel();
+  else if(b.id==='bClear')clearSel();
+  else if(b.id==='bRowCol')rowColMenu();
+  else if(b.id==='bSort')sortMenu();
+});
+
+/* ---------- Bereiche: Summe, Ausfüllen, Kopieren, Löschen ---------- */
+function clearSel(){pushUndo();const sh=st.sheets[st.cur];selCells(el=>clearVal(el));indexSheet(sh);recalc();render();scheduleAutosave();}
+function autoSum(){
+  const sh=st.sheets[st.cur];let {ar,ac}=st.sel;const s=st.sel;
+  let target,range;
+  if(s.r2>s.r1&&s.c1===s.c2){target=[s.r2+1,s.c1];range=refName(s.r1,s.c1)+':'+refName(s.r2,s.c1);}
+  else if(s.c2>s.c1&&s.r1===s.r2){target=[s.r1,s.c2+1];range=refName(s.r1,s.c1)+':'+refName(s.r1,s.c2);}
+  else{
+    let r=ar-1;while(r>=1&&typeof rawValue(cellEl(sh,r,ac))!=='number')r--;let r0=r;while(r0>=1&&typeof rawValue(cellEl(sh,r0,ac))==='number')r0--;
+    if(r>=1&&r>r0)range=refName(r0+1,ac)+':'+refName(r,ac);
+    else{let c=ac-1;while(c>=1&&typeof rawValue(cellEl(sh,ar,c))!=='number')c--;let c0=c;while(c0>=1&&typeof rawValue(cellEl(sh,ar,c0))==='number')c0--;if(c>=1&&c>c0)range=refName(ar,c0+1)+':'+refName(ar,c);}
+    target=[ar,ac];
+  }
+  if(!range)return toast('Keine Zahlen darüber oder links gefunden – Bereich markieren und Σ tippen');
+  writeInput(sh,target[0],target[1],'=SUMME('+range+')',true);setSel(target[0],target[1],target[0],target[1]);render();toast('Summe eingefügt');
+}
+function fillDown(){
+  const s=st.sel;const sh=st.sheets[st.cur];
+  if(s.r1===s.r2&&s.c1===s.c2)return toast('Erst Bereich markieren: oberste Zelle ist die Vorlage (⤢ Bereich)');
+  const down=s.r2>s.r1;pushUndo();
+  if(down){for(let c=s.c1;c<=s.c2;c++){const src=cellEl(sh,s.r1,c);for(let r=s.r1+1;r<=s.r2;r++)copyCell(sh,src,sh,r,c,r-s.r1,0);}}
+  else{for(let r=s.r1;r<=s.r2;r++){const src=cellEl(sh,r,s.c1);for(let c=s.c1+1;c<=s.c2;c++)copyCell(sh,src,sh,r,c,0,c-s.c1);}}
+  touch(sh.path);indexSheet(sh);recalc();render();scheduleAutosave();toast('Ausgefüllt');
+}
+function copyCell(sh0,src,sh,r,c,dr,dc){
+  const el=ensureCell(sh,r,c);
+  if(!src){clearVal(el);el.removeAttribute('s');return;}
+  clearVal(el);
+  const f=kid(src,'f');
+  if(f&&f.textContent){let t;try{t=moveFormula(f.textContent,dr,dc);}catch(e){t=f.textContent;}setFormula(el,t);}
+  else{for(const k of src.children)if(k.localName!=='f')el.appendChild(k.cloneNode(true));if(src.getAttribute('t'))el.setAttribute('t',src.getAttribute('t'));}
+  if(src.getAttribute('s'))el.setAttribute('s',src.getAttribute('s'));else el.removeAttribute('s');
+}
+function copySel(){
+  const s=st.sel;const sh=st.sheets[st.cur];const cells=[];
+  for(let r=s.r1;r<=s.r2;r++){const row=[];for(let c=s.c1;c<=s.c2;c++){const e=cellEl(sh,r,c);row.push(e?e.cloneNode(true):null);}cells.push(row);}
+  st.clip={cells,r:s.r1,c:s.c1};
+  const txt=cells.map(row=>row.map(e=>e?fmtValue(rawValue(e),'General'):'').join('\t')).join('\n');
+  try{navigator.clipboard&&navigator.clipboard.writeText(txt);}catch(e){}
+  toast('Kopiert – Zielzelle antippen, dann 📋');
+}
+function pasteSel(){
+  if(!st.clip)return toast('Erst etwas kopieren (⧉)');
+  pushUndo();const sh=st.sheets[st.cur];const {ar,ac}=st.sel;
+  st.clip.cells.forEach((row,i)=>row.forEach((src,j)=>copyCell(null,src,sh,ar+i,ac+j,ar+i-(st.clip.r+i),ac+j-(st.clip.c+j))));
+  touch(sh.path);indexSheet(sh);recalc();
+  st.sel={r1:ar,c1:ac,r2:ar+st.clip.cells.length-1,c2:ac+st.clip.cells[0].length-1,ar,ac};render();scheduleAutosave();
+}
+
+/* ---------- Verbinden ---------- */
+function toggleMerge(){
+  const sh=st.sheets[st.cur];const s=st.sel;const root=sh.doc.documentElement;
+  let mc=kid(root,'mergeCells');
+  const existing=mc?kids(mc,'mergeCell').filter(m=>{const g=rangeOf(m.getAttribute('ref'));return g&&g.r1>=s.r1&&g.r2<=s.r2&&g.c1>=s.c1&&g.c2<=s.c2;}):[];
+  pushUndo();
+  if(existing.length){existing.forEach(m=>mc.removeChild(m));if(!kids(mc,'mergeCell').length)root.removeChild(mc);else mc.setAttribute('count',''+kids(mc,'mergeCell').length);toast('Verbindung aufgehoben');}
+  else{
+    if(s.r1===s.r2&&s.c1===s.c2)return toast('Erst mehrere Zellen markieren (⤢ Bereich)');
+    let lost=0;for(let r=s.r1;r<=s.r2;r++)for(let c=s.c1;c<=s.c2;c++)if((r!==s.r1||c!==s.c1)&&rawValue(cellEl(sh,r,c))!==null)lost++;
+    if(lost&&!confirm('Beim Verbinden bleibt nur der Inhalt oben links. Fortfahren?')){st.undo.pop();return;}
+    for(let r=s.r1;r<=s.r2;r++)for(let c=s.c1;c<=s.c2;c++)if(r!==s.r1||c!==s.c1){const e=cellEl(sh,r,c);if(e)clearVal(e);}
+    if(!mc){mc=mk(sh.doc,'mergeCells',{count:'0'});insertSheetChild(sh,mc);}
+    mc.appendChild(mk(sh.doc,'mergeCell',{ref:refName(s.r1,s.c1)+':'+refName(s.r2,s.c2)}));mc.setAttribute('count',''+kids(mc,'mergeCell').length);
+    const xi=+((cellEl(sh,s.r1,s.c1)||{getAttribute:()=>0}).getAttribute('s')||0);const n=styleWith(xi,{align:{horizontal:'center'}});ensureCell(sh,s.r1,s.c1).setAttribute('s',''+n);
+  }
+  touch(sh.path);indexSheet(sh);recalc();render();scheduleAutosave();
+}
+const WS_ORDER=['sheetPr','dimension','sheetViews','sheetFormatPr','cols','sheetData','sheetCalcPr','sheetProtection','protectedRanges','scenarios','autoFilter','sortState','dataConsolidate','customSheetViews','mergeCells','phoneticPr','conditionalFormatting','dataValidations','hyperlinks','printOptions','pageMargins','pageSetup','headerFooter','rowBreaks','colBreaks','customProperties','cellWatches','ignoredErrors','smartTags','drawing','legacyDrawing','legacyDrawingHF','drawingHF','picture','oleObjects','controls','webPublishItems','tableParts','extLst'];
+function insertSheetChild(sh,el){const root=sh.doc.documentElement;const idx=WS_ORDER.indexOf(el.localName);const after=[...root.children].find(c=>WS_ORDER.indexOf(c.localName)>idx);root.insertBefore(el,after||null);}
+
+/* ---------- Zeilen & Spalten ---------- */
+function rowColMenu(){
+  const s=st.sel;
+  const m=modal(`<h2>Zeilen &amp; Spalten</h2><div class="menu">
+  <button data-o="rowAbove">⬆ Zeile oberhalb von ${s.r1} einfügen</button>
+  <button data-o="rowBelow">⬇ Zeile unterhalb von ${s.r2} einfügen</button>
+  <button data-o="rowDel">🗑 Zeile${s.r2>s.r1?'n '+s.r1+'–'+s.r2:' '+s.r1} löschen</button>
+  <button data-o="colLeft">⬅ Spalte links von ${colName(s.c1)} einfügen</button>
+  <button data-o="colRight">➡ Spalte rechts von ${colName(s.c2)} einfügen</button>
+  <button data-o="colDel">🗑 Spalte${s.c2>s.c1?'n '+colName(s.c1)+'–'+colName(s.c2):' '+colName(s.c1)} löschen</button>
+  <button data-o="wider">↔ Spalte breiter</button><button data-o="narrower">→← Spalte schmaler</button><button data-o="autofit">⇔ Spaltenbreite an Inhalt anpassen</button></div>
+  <div class="row"><button data-close>Schließen</button></div>`);
+  m.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{closeModal();const o=b.dataset.o;
+    if(o==='rowAbove')shiftRC('r',s.r1,1);else if(o==='rowBelow')shiftRC('r',s.r2+1,1);else if(o==='rowDel')shiftRC('r',s.r1,-(s.r2-s.r1+1));
+    else if(o==='colLeft')shiftRC('c',s.c1,1);else if(o==='colRight')shiftRC('c',s.c2+1,1);else if(o==='colDel')shiftRC('c',s.c1,-(s.c2-s.c1+1));
+    else colWidth(o);});
+}
+function colWidth(o){
+  pushUndo();const sh=st.sheets[st.cur];const s=st.sel;
+  for(let c=s.c1;c<=s.c2;c++){
+    let w=sh.colW[c]??sh.defW;
+    if(o==='wider')w=Math.min(120,w*1.35+1);else if(o==='narrower')w=Math.max(2,w/1.35);
+    else{let mx=4;for(let r=1;r<=sh.maxR;r++){const e=cellEl(sh,r,c);if(!e)continue;const xf=st.S.xfs[+(e.getAttribute('s')||0)];const t=fmtValue(rawValue(e),xf?fmtCode(xf.fmt):'General');const f=st.S.fonts[xf?xf.font:0]||{};mx=Math.max(mx,t.length*((f.sz||11)/11)*(f.b?1.1:1));}w=Math.min(80,mx+1.5);}
+    setColW(sh,c,+w.toFixed(2));
+  }
+  touch(sh.path);indexSheet(sh);render();scheduleAutosave();
+}
+function setColW(sh,c,w){
+  const root=sh.doc.documentElement;let cols=kid(root,'cols');if(!cols){cols=mk(sh.doc,'cols');insertSheetChild(sh,cols);}
+  for(const col of kids(cols,'col')){const a=+col.getAttribute('min'),b=+col.getAttribute('max');
+    if(c<a||c>b)continue;
+    if(a<c){const l=col.cloneNode(true);l.setAttribute('max',''+(c-1));cols.insertBefore(l,col);}
+    if(b>c){const rr=col.cloneNode(true);rr.setAttribute('min',''+(c+1));cols.insertBefore(rr,col.nextSibling);}
+    col.setAttribute('min',''+c);col.setAttribute('max',''+c);col.setAttribute('width',''+w);col.setAttribute('customWidth','1');return;}
+  const ne=mk(sh.doc,'col',{min:''+c,max:''+c,width:''+w,customWidth:'1'});
+  const after=kids(cols,'col').find(x=>+x.getAttribute('min')>c);cols.insertBefore(ne,after||null);
+}
+function shiftSqref(sq,axis,at,n){
+  return sq.split(/\s+/).map(ref=>{const g=rangeOf(ref);if(!g)return ref;const k1=axis+'1',k2=axis+'2';
+    if(n<0){const lo=at,hi=at-n-1;if(g[k1]>=lo&&g[k2]<=hi)return null;if(g[k1]>hi)g[k1]+=n;else if(g[k1]>=lo)g[k1]=lo;if(g[k2]>hi)g[k2]+=n;else if(g[k2]>=lo)g[k2]=lo-1;}
+    else{if(g[k1]>=at)g[k1]+=n;if(g[k2]>=at)g[k2]+=n;}
+    return g.r1===g.r2&&g.c1===g.c2?refName(g.r1,g.c1):refName(g.r1,g.c1)+':'+refName(g.r2,g.c2);}).filter(Boolean).join(' ');
+}
+function shiftRC(axis,at,n){
+  const sh=st.sheets[st.cur];pushUndo();
+  // 1) Zellen verschieben
+  const sd=sheetData(sh);
+  if(axis==='r'){
+    for(const row of kids(sd,'row')){const r=+row.getAttribute('r');
+      if(n<0&&r>=at&&r<at-n){sd.removeChild(row);continue;}
+      if(r>=at){const nr=r+n;row.setAttribute('r',nr);for(const c of kids(row,'c')){const p=parseRef(c.getAttribute('r'));c.setAttribute('r',refName(nr,p.c));}}}
+  }else{
+    for(const row of kids(sd,'row')){for(const c of kids(row,'c')){const p=parseRef(c.getAttribute('r'));
+      if(n<0&&p.c>=at&&p.c<at-n){row.removeChild(c);continue;}
+      if(p.c>=at)c.setAttribute('r',refName(p.r,p.c+n));}
+      const sp=row.getAttribute('spans');if(sp)row.removeAttribute('spans');}
+    const cols=kid(sh.doc.documentElement,'cols');
+    if(cols)for(const col of kids(cols,'col')){let a=+col.getAttribute('min'),b=+col.getAttribute('max');
+      if(n<0){const lo=at,hi=at-n-1;if(a>=lo&&b<=hi){cols.removeChild(col);continue;}if(a>hi)a+=n;else if(a>=lo)a=lo;if(b>hi)b+=n;else if(b>=lo)b=lo-1;}
+      else{if(a>=at)a+=n;if(b>=at)b+=n;}
+      col.setAttribute('min',a);col.setAttribute('max',b);}
+    if(cols&&!kids(cols,'col').length)cols.parentNode.removeChild(cols);
+  }
+  // 2) Formeln in allen Blättern anpassen
+  for(const o of st.sheets){if(!o.ws)continue;let ch=false;
+    for(const f of o.doc.getElementsByTagNameNS(NS,'f')){if(!f.textContent)continue;try{const nf=shiftFormula(f.textContent,sh.name,o===sh,axis,at,n);if(nf!==f.textContent){f.textContent=nf;ch=true;}}catch(e){}}
+    if(ch)touch(o.path);}
+  const wb=st.parts[st.wbPath];
+  for(const dn of kids(kid(wb.documentElement,'definedNames'),'definedName')){try{const nf=shiftFormula(dn.textContent,sh.name,false,axis,at,n);if(nf!==dn.textContent){dn.textContent=nf;touch(st.wbPath);}}catch(e){}}
+  // 3) Bereichsangaben (verbundene Zellen, Filter, bedingte Formate …)
+  const root=sh.doc.documentElement;
+  for(const el of root.getElementsByTagNameNS(NS,'*')){
+    for(const at2 of ['ref','sqref']){
+      if(el.localName==='c'||el.localName==='row'||el.localName==='f')continue;
+      const v=el.getAttribute(at2);if(!v)continue;const nv=shiftSqref(v,axis,at,n);
+      if(!nv){if(el.localName==='mergeCell'||el.localName==='conditionalFormatting'||el.localName==='dataValidation'||el.localName==='hyperlink')el.parentNode.removeChild(el);}
+      else el.setAttribute(at2,nv);
+    }
+  }
+  const mc=kid(root,'mergeCells');if(mc){if(!kids(mc,'mergeCell').length)root.removeChild(mc);else mc.setAttribute('count',''+kids(mc,'mergeCell').length);}
+  const dim=kid(root,'dimension');if(dim)root.removeChild(dim);
+  touch(sh.path);
+  // Tabellen-Objekte
+  st.tblWarn=false;
+  indexSheet(sh);recalc();render();scheduleAutosave();
+  toast(n>0?(axis==='r'?'Zeile eingefügt':'Spalte eingefügt'):(axis==='r'?'Zeile gelöscht':'Spalte gelöscht'));
+}
+
+/* ---------- Sortieren ---------- */
+function sortMenu(){
+  const s=st.sel;const sh=st.sheets[st.cur];
+  if(s.r1===s.r2)return toast('Erst den Bereich markieren, der sortiert werden soll (⤢ Bereich oder Spaltenkopf)');
+  const m=modal(`<h2>Sortieren</h2><p class="hint">Bereich ${refName(s.r1,s.c1)}:${refName(s.r2,s.c2)} – sortiert nach Spalte <b>${colName(s.ac)}</b> (aktive Zelle).</p>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="soH" ${typeof rawValue(cellEl(sh,s.r1,s.ac))==='string'&&typeof rawValue(cellEl(sh,s.r1+1,s.ac))!=='string'?'checked':''}> erste Zeile ist Überschrift</label>
+  <div class="row"><button id="soA">A → Z / 1 → 9</button><button id="soZ">Z → A / 9 → 1</button></div><div class="row"><button data-close>Abbrechen</button></div>`);
+  const go=desc=>{const hdr=m.querySelector('#soH').checked;closeModal();doSort(hdr?s.r1+1:s.r1,s.r2,s.c1,s.c2,s.ac,desc);};
+  m.querySelector('#soA').onclick=()=>go(false);m.querySelector('#soZ').onclick=()=>go(true);
+}
+function doSort(r1,r2,c1,c2,key,desc){
+  const sh=st.sheets[st.cur];
+  if(sh.merges.some(m=>m.r1<=r2&&m.r2>=r1&&m.c1<=c2&&m.c2>=c1))return toast('Bereich enthält verbundene Zellen – erst Verbindung aufheben');
+  pushUndo();
+  const rows=[];for(let r=r1;r<=r2;r++){const cells=[];for(let c=c1;c<=c2;c++){const e=cellEl(sh,r,c);cells.push(e?e.cloneNode(true):null);}rows.push({r,cells,k:rawValue(cellEl(sh,r,key))});}
+  rows.sort((a,b)=>{if(a.k===null&&b.k!==null)return 1;if(b.k===null&&a.k!==null)return -1;const k=cmp(a.k,b.k);return desc?-k:k;});
+  rows.forEach((row,i)=>{const r=r1+i;row.cells.forEach((src,j)=>copyCell(sh,src,sh,r,c1+j,r-row.r,0));});
+  touch(sh.path);indexSheet(sh);recalc();render();scheduleAutosave();toast('Sortiert');
+}
+
+/* ---------- Blätter ---------- */
+function addSheet(){
+  pushUndo();
+  const dir=st.wbPath.replace(/[^/]+$/,'');let n=1;while(st.zip.file(dir+'worksheets/sheet'+n+'.xml')||st.sheets.some(s=>s.path===dir+'worksheets/sheet'+n+'.xml'))n++;
+  const path=dir+'worksheets/sheet'+n+'.xml';
+  const doc=parseXml(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${NS}" xmlns:r="${RNS}"><sheetFormatPr defaultRowHeight="15"/><sheetData/><pageMargins left="0.7" right="0.7" top="0.78740157499999996" bottom="0.78740157499999996" header="0.3" footer="0.3"/></worksheet>`);
+  st.parts[path]=doc;touch(path);
+  let k=st.sheets.length+1;let name='Tabelle'+k;while(st.sheets.some(s=>s.name.toLowerCase()===name.toLowerCase()))name='Tabelle'+(++k);
+  const rp=relsPath(st.wbPath);const rd=st.parts[rp];let id=1;const ids=new Set([...rd.getElementsByTagNameNS(PKG,'Relationship')].map(r=>r.getAttribute('Id')));while(ids.has('rId'+id))id++;
+  const rel=rd.createElementNS(PKG,'Relationship');rel.setAttribute('Id','rId'+id);rel.setAttribute('Type','http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet');rel.setAttribute('Target','worksheets/sheet'+n+'.xml');rd.documentElement.appendChild(rel);touch(rp);
+  const ov=st.ct.createElementNS(CTNS,'Override');ov.setAttribute('PartName','/'+path);ov.setAttribute('ContentType','application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml');st.ct.documentElement.appendChild(ov);touch('[Content_Types].xml');
+  const wb=st.parts[st.wbPath];const sheets=kid(wb.documentElement,'sheets');
+  const sid=Math.max(0,...kids(sheets,'sheet').map(s=>+s.getAttribute('sheetId')))+1;
+  const se=mk(wb,'sheet',{name,sheetId:''+sid});se.setAttributeNS(RNS,'r:id','rId'+id);sheets.appendChild(se);touch(st.wbPath);
+  const sh={name,path,doc,el:se,ws:true,hidden:false};indexSheet(sh);st.sheets.push(sh);st.cur=st.sheets.length-1;
+  st.sel={r1:1,c1:1,r2:1,c2:1,ar:1,ac:1};render(false);scheduleAutosave();
+}
+function sheetMenu(i){
+  const sh=st.sheets[i];
+  const m=modal(`<h2>Blatt „${esc(sh.name)}“</h2><label>Name</label><input type="text" id="snm" value="${esc(sh.name)}" maxlength="31">
+  <div class="row"><button id="sDel" style="color:#c0392b">🗑 Blatt löschen</button><button class="pri" id="sOk">Umbenennen</button></div><div class="row"><button data-close>Schließen</button></div>`);
+  m.querySelector('#sOk').onclick=()=>{
+    const v=m.querySelector('#snm').value.trim().replace(/[\\\/?*\[\]:]/g,'');if(!v||v===sh.name)return closeModal();
+    if(st.sheets.some(s=>s!==sh&&s.name.toLowerCase()===v.toLowerCase()))return toast('Name gibt es schon');
+    pushUndo();const old=sh.name;sh.name=v;sh.el.setAttribute('name',v);touch(st.wbPath);
+    for(const o of st.sheets){if(!o.ws)continue;for(const f of o.doc.getElementsByTagNameNS(NS,'f')){if(!f.textContent)continue;try{const nf=renameSheetInFormula(f.textContent,old,v);if(nf!==f.textContent){f.textContent=nf;touch(o.path);}}catch(e){}}}
+    for(const dn of kids(kid(st.parts[st.wbPath].documentElement,'definedNames'),'definedName')){try{dn.textContent=renameSheetInFormula(dn.textContent,old,v);}catch(e){}}
+    closeModal();render();scheduleAutosave();
+  };
+  m.querySelector('#sDel').onclick=()=>{
+    if(st.sheets.filter(s=>!s.hidden).length<2)return toast('Das letzte Blatt kann nicht gelöscht werden');
+    if(!confirm(`Blatt „${sh.name}“ mit allem Inhalt löschen?`))return;
+    pushUndo();closeModal();
+    const wb=st.parts[st.wbPath];sh.el.parentNode.removeChild(sh.el);
+    const dns=kid(wb.documentElement,'definedNames');
+    if(dns)for(const dn of kids(dns,'definedName')){const l=dn.getAttribute('localSheetId');if(l===null)continue;if(+l===i)dns.removeChild(dn);else if(+l>i)dn.setAttribute('localSheetId',''+(+l-1));}
+    const bv=wb.getElementsByTagNameNS(NS,'workbookView')[0];if(bv){bv.setAttribute('activeTab','0');bv.removeAttribute('firstSheet');}
+    st.sheets.splice(i,1);sh.deleted=true;st.deleted=(st.deleted||[]).concat(sh);
+    touch(st.wbPath);st.cur=Math.max(0,st.sheets.findIndex(s=>s.ws&&!s.hidden));recalc();render(false);scheduleAutosave();
+  };
+}
+
+/* ---------- Rückgängig ---------- */
+function snapshot(){
+  const o={sheets:st.sheets.map(s=>({name:s.name,path:s.path,xml:s.ws?new XMLSerializer().serializeToString(s.doc):null,hidden:s.hidden})),cur:st.cur,sel:{...st.sel},touched:[...st.touched]};
+  for(const p of [st.wbPath,st.stPath,relsPath(st.wbPath),'[Content_Types].xml'])if(p&&st.parts[p])o[p]=new XMLSerializer().serializeToString(st.parts[p]);
+  o.deleted=st.deleted;return o;
+}
+function pushUndo(){if(!st.zip)return;st.undo.push(snapshot());if(st.undo.length>40)st.undo.shift();st.redo=[];updUndo();}
+function restore(o){
+  for(const p of [st.wbPath,st.stPath,relsPath(st.wbPath),'[Content_Types].xml'])if(o[p]){st.parts[p]=parseXml(o[p]);if(p==='[Content_Types].xml')st.ct=st.parts[p];if(p===st.stPath)st.stDoc=st.parts[p];touch(p);}
+  const wb=st.parts[st.wbPath];const els=kids(kid(wb.documentElement,'sheets'),'sheet');
+  st.sheets=o.sheets.map((s,i)=>{const doc=s.xml?parseXml(s.xml):null;if(doc)st.parts[s.path]=doc;touch(s.path);const sh={name:s.name,path:s.path,doc,el:els.find(e=>e.getAttribute('name')===s.name)||els[i],ws:!!doc,hidden:s.hidden};if(doc)indexSheet(sh);return sh;});
+  st.deleted=o.deleted;st.cur=Math.min(o.cur,st.sheets.length-1);st.sel=o.sel;buildStyles();recalc();render();scheduleAutosave();
+}
+function undo(){if(!st.undo.length)return toast('Nichts mehr rückgängig zu machen');st.redo.push(snapshot());restore(st.undo.pop());updUndo();}
+function redo(){if(!st.redo.length)return toast('Nichts zum Wiederholen');st.undo.push(snapshot());restore(st.redo.pop());updUndo();}
+function updUndo(){$('#bUndo').classList.toggle('off',!st.undo.length);$('#bRedo').classList.toggle('off',!st.redo.length);}
+
+/* ---------- Speichern ---------- */
+async function buildBlob(){
+  if(st.editing)commit(false);
+  // gelöschte Blätter aus dem Paket entfernen
+  for(const sh of st.deleted||[]){
+    if(st.sheets.includes(sh))continue;
+    st.zip.remove(sh.path);const rp=relsPath(st.wbPath);const rd=st.parts[rp];
+    for(const r of [...rd.getElementsByTagNameNS(PKG,'Relationship')])if(resolve(st.wbPath,r.getAttribute('Target'))===sh.path)r.parentNode.removeChild(r);
+    for(const o of [...st.ct.getElementsByTagNameNS(CTNS,'Override')])if(o.getAttribute('PartName')==='/'+sh.path)o.parentNode.removeChild(o);
+    touch(rp);touch('[Content_Types].xml');
+  }
+  st.deleted=[];
+  // Rechenkette verwerfen und Excel beim Öffnen neu rechnen lassen
+  const wb=st.parts[st.wbPath];
+  if([...st.touched].some(p=>st.sheets.some(s=>s.path===p))){
+    const cc=Object.values(st.wbRels).find(r=>/\/calcChain$/.test(r.type));
+    if(cc&&st.zip.file(cc.target)){st.zip.remove(cc.target);const rd=st.parts[relsPath(st.wbPath)];cc.el&&cc.el.parentNode&&cc.el.parentNode.removeChild(cc.el);
+      for(const r of [...rd.getElementsByTagNameNS(PKG,'Relationship')])if(/\/calcChain$/.test(r.getAttribute('Type')))r.parentNode.removeChild(r);
+      for(const o of [...st.ct.getElementsByTagNameNS(CTNS,'Override')])if(/calcChain/.test(o.getAttribute('PartName')))o.parentNode.removeChild(o);
+      touch(relsPath(st.wbPath));touch('[Content_Types].xml');}
+    let cp=kid(wb.documentElement,'calcPr');
+    if(!cp){cp=mk(wb,'calcPr',{calcId:'191029'});const after=['oleSize','customWorkbookViews','pivotCaches','smartTagPr','smartTagTypes','webPublishing','fileRecoveryPr','webPublishObjects','extLst'].map(n=>kid(wb.documentElement,n)).find(Boolean);wb.documentElement.insertBefore(cp,after||null);}
+    cp.setAttribute('fullCalcOnLoad','1');touch(st.wbPath);
+  }
+  for(const p of st.touched)if(st.parts[p]&&st.sheets.every(s=>s.path!==p||!s.deleted))st.zip.file(p,ser(st.parts[p]),{createFolders:false});
+  return st.zip.generateAsync({type:'blob',mimeType:XLSX_MIME,compression:'DEFLATE'});
+}
+window.__buildBlob=buildBlob;
+function fileName(){let n=st.name||'Tabelle.xlsx';if(!/\.(xlsx|xlsm)$/i.test(n))n+='.xlsx';return n;}
+async function save(){try{const b=await buildBlob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fileName();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);st.changed=false;toast('Gespeichert: '+fileName());scheduleAutosave(true);}catch(e){console.error(e);toast('Speichern ging nicht: '+e.message);}}
+async function share(){try{const b=await buildBlob();const f=new File([b],fileName(),{type:XLSX_MIME});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:fileName()});else toast('Teilen geht hier nicht – bitte speichern');}catch(e){if(e.name!=='AbortError')toast('Teilen ging nicht');}}
+
+/* ---------- Autosave ---------- */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('wortwerk',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function idbPut(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('docs','readwrite');t.objectStore('docs').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error);});}
+async function idbGet(k){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('docs');const q=t.objectStore('docs').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
+async function idbDel(k){const d=await idb();return new Promise(res=>{const t=d.transaction('docs','readwrite');t.objectStore('docs').delete(k);t.oncomplete=res;t.onerror=res;});}
+let asT;function scheduleAutosave(now){clearTimeout(asT);asT=setTimeout(async()=>{if(!st.zip||st.editing)return;try{const b=await buildBlob();await idbPut('lastxlsx',{name:fileName(),blob:b,time:Date.now()});}catch(e){}},now?400:3000);}
+
+/* ---------- Neue Mappen ---------- */
+function newBook(tpl){
+  const S='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const cell=(ref,v,s)=>{const sa=s?` s="${s}"`:'';if(v===null||v===undefined)return `<c r="${ref}"${sa}/>`;if(typeof v==='number')return `<c r="${ref}"${sa}><v>${v}</v></c>`;if(String(v).startsWith('='))return `<c r="${ref}"${sa}><f>${esc(v.slice(1))}</f><v></v></c>`;return `<c r="${ref}"${sa} t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;};
+  const rows=(data)=>data.map((row,i)=>`<row r="${i+1}">${row.map((x,j)=>Array.isArray(x)?cell(colName(j+1)+(i+1),x[0],x[1]):cell(colName(j+1)+(i+1),x)).join('')}</row>`).join('');
+  let data=[],cols='',title='Tabelle1';
+  if(tpl==='budget'){title='Budget';
+    data=[[['Haushaltsbudget',4]],[],[['Posten',1],['Geplant',1],['Tatsächlich',1],['Differenz',1]],
+      [['Einnahmen',5]],[['Gehalt',3],[0,2],[0,2],['=C5-B5',2]],[['Kindergeld',3],[0,2],[0,2],['=C6-B6',2]],[['Sonstiges',3],[0,2],[0,2],['=C7-B7',2]],[['Summe Einnahmen',6],['=SUM(B5:B7)',7],['=SUM(C5:C7)',7],['=C8-B8',7]],
+      [],[['Ausgaben',5]],[['Miete / Kredit',3],[0,2],[0,2],['=B11-C11',2]],[['Strom & Gas',3],[0,2],[0,2],['=B12-C12',2]],[['Lebensmittel',3],[0,2],[0,2],['=B13-C13',2]],[['Auto & Tanken',3],[0,2],[0,2],['=B14-C14',2]],[['Versicherungen',3],[0,2],[0,2],['=B15-C15',2]],[['Handy & Internet',3],[0,2],[0,2],['=B16-C16',2]],[['Freizeit',3],[0,2],[0,2],['=B17-C17',2]],[['Sparen',3],[0,2],[0,2],['=B18-C18',2]],[['Sonstiges',3],[0,2],[0,2],['=B19-C19',2]],[['Summe Ausgaben',6],['=SUM(B11:B19)',7],['=SUM(C11:C19)',7],['=B20-C20',7]],
+      [],[['Übrig am Monatsende',6],['=B8-B20',7],['=C8-C20',7],[null,7]]];
+    cols='<cols><col min="1" max="1" width="24" customWidth="1"/><col min="2" max="4" width="14" customWidth="1"/></cols>';}
+  else if(tpl==='liste'){title='Liste';
+    data=[[['Liste',4]],[],[['Was',1],['Anzahl',1],['Einzelpreis',1],['Gesamt',1],['Notiz',1]]];
+    for(let r=4;r<=13;r++)data.push([[null,3],[null,3],[null,2],[`=IF(B${r}="","",B${r}*C${r})`,2],[null,3]]);
+    data.push([['Summe',6],['=SUM(B4:B13)',6],[null,7],['=SUM(D4:D13)',7],[null,6]]);
+    cols='<cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="2" width="9" customWidth="1"/><col min="3" max="4" width="13" customWidth="1"/><col min="5" max="5" width="26" customWidth="1"/></cols>';}
+  const sheet=`${S}<worksheet xmlns="${NS}" xmlns:r="${RNS}"><sheetViews><sheetView workbookViewId="0"${tpl==='leer'?' tabSelected="1"':''}/></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows(data)}</sheetData><pageMargins left="0.7" right="0.7" top="0.78740157499999996" bottom="0.78740157499999996" header="0.3" footer="0.3"/></worksheet>`;
+  const styles=`${S}<styleSheet xmlns="${NS}"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/></numFmts>
+<fonts count="3"><font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/><scheme val="minor"/></font><font><b/><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/><scheme val="minor"/></font><font><b/><sz val="16"/><color rgb="FF1D6F42"/><name val="Calibri"/><family val="2"/><scheme val="minor"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE2EFDA"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="164" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs>
+<cellStyles count="1"><cellStyle name="Standard" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const wb=`${S}<workbook xmlns="${NS}" xmlns:r="${RNS}"><workbookPr/><bookViews><workbookView/></bookViews><sheets><sheet name="${title}" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`;
+  const z=new JSZip();
+  z.file('[Content_Types].xml',`${S}<Types xmlns="${CTNS}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`);
+  z.file('_rels/.rels',`${S}<Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>`);
+  z.file('xl/_rels/workbook.xml.rels',`${S}<Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  z.file('xl/workbook.xml',wb);z.file('xl/styles.xml',styles);z.file('xl/worksheets/sheet1.xml',sheet);
+  const now=new Date().toISOString().replace(/\.\d+Z$/,'Z');
+  z.file('docProps/core.xml',`${S}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:creator>Wortwerk</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`);
+  z.file('docProps/app.xml',`${S}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Wortwerk</Application></Properties>`);
+  return z.generateAsync({type:'arraybuffer'});
+}
+async function newFromTpl(t){
+  const names={leer:'Tabelle.xlsx',budget:'Haushaltsbudget.xlsx',liste:'Liste.xlsx'};
+  await openXlsx(await newBook(t),names[t]);recalc();render();st.changed=true;
+  if(t==='budget'){setSel(5,2,5,2);}else if(t==='liste'){setSel(4,1,4,1);}
+}
+
+/* ---------- Oberfläche ---------- */
+let toastT;function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms);}
+let curModal=null;
+function modal(html){closeModal();const bg=document.createElement('div');bg.className='modal-bg';bg.innerHTML=`<div class="modal">${html}</div>`;bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-close]'))closeModal();});document.body.appendChild(bg);curModal=bg;return bg;}
+function closeModal(){if(curModal){curModal.remove();curModal=null;}}
+function showName(){$('#docName').innerHTML=esc(fileName())+'<small>tippen zum Umbenennen</small>';}
+$('#docName').onclick=()=>{if(!st.zip)return;const m=modal(`<h2>Dateiname</h2><input type="text" id="nm" value="${esc(fileName().replace(/\.xlsx$/i,''))}"><div class="row"><button data-close>Abbrechen</button><button class="pri" id="nmOk">Übernehmen</button></div>`);
+  m.querySelector('#nmOk').onclick=()=>{const v=m.querySelector('#nm').value.trim().replace(/[\\/:*?"<>|]/g,'');if(v){st.name=v+'.xlsx';showName();}closeModal();};};
+$('#bSave').onclick=save;
+$('#bMenu').onclick=()=>{
+  const m=modal(`<h2>Menü</h2><div class="menu">
+  <button data-a="save">💾 Speichern (.xlsx herunterladen)</button>
+  ${navigator.canShare?'<button data-a="share">📤 Teilen</button>':''}
+  <button data-a="open">📂 Andere Datei öffnen</button>
+  <button data-a="new">＋ Neue Tabelle</button>
+  <button data-a="help">ℹ️ Formeln &amp; Bedienung</button></div><div class="row"><button data-close>Schließen</button></div>`);
+  m.querySelector('.menu').onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;closeModal();
+    ({save,share,open:()=>$('#fileIn').click(),new:()=>{if(st.changed&&!confirm('Ungespeicherte Änderungen bleiben unter „Weiterarbeiten“ erhalten. Fortfahren?'))return;document.body.classList.add('leer');checkResume();},help})[a.dataset.a]();};
+};
+function help(){modal(`<h2>Formeln &amp; Bedienung</h2><div class="hint">
+<p><b>Eintragen:</b> Zelle antippen, oben eintippen, ✓. Zahlen mit Komma (<code>12,50</code>), <code>12,50 €</code>, <code>15%</code>, Datum <code>24.12.2026</code> werden erkannt.</p>
+<p><b>Formeln</b> wie in deutschem Excel: <code>=SUMME(B2:B10)</code>, <code>=B2*1,19</code>, <code>=WENN(C2&gt;100;"teuer";"ok")</code>. Während du eine Formel tippst, fügt Antippen einer Zelle ihren Bezug ein.</p>
+<p><b>Funktionen:</b> SUMME, MITTELWERT, MIN, MAX, ANZAHL, ANZAHL2, WENN, WENNFEHLER, UND, ODER, NICHT, RUNDEN, AUF-/ABRUNDEN, SUMMEWENN(S), ZÄHLENWENN(S), MITTELWERTWENN, SVERWEIS, WVERWEIS, XVERWEIS, INDEX, VERGLEICH, HEUTE, JETZT, DATUM, JAHR, MONAT, TAG, WOCHENTAG, DATEDIF, TAGE, EDATUM, MONATSENDE, ARBEITSTAG, NETTOARBEITSTAGE, LINKS, RECHTS, TEIL, LÄNGE, VERKETTEN, WECHSELN, GLÄTTEN, TEXT, REST, GANZZAHL, ABS, WURZEL, POTENZ, PRODUKT, MEDIAN, KGRÖSSTE, KKLEINSTE, RANG u. a. Unbekannte Funktionen behalten ihren Wert – Excel rechnet beim Öffnen neu.</p>
+<p><b>Bereich markieren:</b> ⤢ Bereich, dann Endzelle antippen – oder Spalten-/Zeilenkopf antippen.</p>
+<p><b>Ausfüllen:</b> Bereich markieren (oben die Vorlage), ⬇ Ausfüllen – Formeln passen sich an.</p>
+<p><b>Blätter:</b> unten antippen; aktives Blatt nochmal antippen = umbenennen/löschen.</p></div><div class="row"><button class="pri" data-close>OK</button></div>`);}
+$('#sOpen').onclick=()=>$('#fileIn').click();
+$('#fileIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)await openXlsx(await f.arrayBuffer(),f.name);};
+document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>newFromTpl(b.dataset.tpl));
+async function checkResume(){try{const l=await idbGet('lastxlsx');if(!l)return;const d=new Date(l.time).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  $('#resume').style.display='block';$('#bResume').innerHTML=`↩︎ <b>Weiterarbeiten:</b> ${esc(l.name)}<br><small style="color:#7a6a2c">zuletzt ${d}</small>`;
+  $('#bResume').onclick=async()=>openXlsx(await l.blob.arrayBuffer(),l.name);}catch(e){}}
+window.addEventListener('beforeunload',()=>{if(st.zip&&st.changed)scheduleAutosave(true);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&st.zip&&st.changed)scheduleAutosave(true);});
+
+(async()=>{
+  if('serviceWorker' in navigator&&location.protocol==='https:'){try{await navigator.serviceWorker.register('sw.js');}catch(e){}}
+  try{const h=await idbGet('handoff');if(h&&h.blob&&/\.(xlsx|xlsm)$/i.test(h.name)){await idbDel('handoff');if(Date.now()-(h.time||0)<120000){await openXlsx(await h.blob.arrayBuffer(),h.name);return;}}}catch(e){}
+  checkResume();
+})();
+</script>
+</body>
+</html>

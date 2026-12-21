@@ -117,7 +117,7 @@ body.finding .toolbar{display:none}
 <body class="leer">
 <header class="top">
   <button id="bHome" title="Startseite" class="doc-only">⌂</button>
-  <div class="name" id="docName">Wortwerk<small>Dokumente: Word &amp; PDF</small></div>
+  <div class="name" id="docName">Wortwerk<small>Dokumente: Word, PDF &amp; Excel</small></div>
   <button id="bFind" class="doc-only" title="Suchen &amp; Ersetzen">🔍</button>
   <button id="bMode" class="doc-only" title="Lesen/Bearbeiten">✏️</button>
   <button id="bSave" class="doc-only" title="Speichern">💾</button>
@@ -178,7 +178,7 @@ body.finding .toolbar{display:none}
 
 <main id="start">
   <h1>📄 Wortwerk</h1>
-  <p class="sub">Word- und PDF-Dateien öffnen, lesen, bearbeiten und neu erstellen.</p>
+  <p class="sub">Word-, PDF- und Excel-Dateien öffnen, lesen, bearbeiten und neu erstellen.</p>
   <div id="resume"><button id="bResume"></button></div>
   <div class="big">
     <button id="bOpen">📂 Datei öffnen</button>
@@ -189,12 +189,16 @@ body.finding .toolbar{display:none}
     <a class="card" href="pdf.html" style="text-decoration:none;color:inherit"><span class="ic">📕</span><b>PDF-Werkzeuge</b><span>öffnen, ausfüllen, unterschreiben, zusammenfügen</span></a>
     <a class="card" href="pdf.html#scan" style="text-decoration:none;color:inherit"><span class="ic">📷</span><b>Fotos → PDF</b><span>Briefe &amp; Belege abfotografieren</span></a>
   </div>
+  <h3 class="lbl">Excel</h3>
+  <div class="cards" style="margin-bottom:6px">
+    <a class="card" href="xlsx.html" style="text-decoration:none;color:inherit"><span class="ic">📗</span><b>Tabellen</b><span>.xlsx öffnen, rechnen, Haushaltsbudget, Listen</span></a>
+  </div>
   <div id="myTplBox" style="display:none"><h3 class="lbl">Meine Vorlagen</h3><div class="cards" id="myTpl"></div></div>
   <h3 class="lbl">Word-Vorlagen</h3>
   <div class="cards" id="tplCards"></div>
 </main>
 <div id="doc" class="doc-only"></div>
-<input type="file" id="fileIn" accept=".docx,.dotx,.docm,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+<input type="file" id="fileIn" accept=".docx,.dotx,.docm,.pdf,.xlsx,.xlsm,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
 <input type="file" id="imgIn" accept="image/png,image/jpeg,image/gif,image/webp,image/*" hidden>
 <div id="toast"></div>
 
@@ -2057,7 +2061,7 @@ function showStart(){
   if(st.zip&&st.changed&&!confirm('Ungespeicherte Änderungen bleiben als „Weiterarbeiten“ erhalten. Zur Startseite?'))return;
   if(st.zip)scheduleAutosave(true);
   document.body.classList.add('leer');document.body.classList.remove('lesen','in-table');$('#start').style.display='';root.innerHTML='';
-  $('#docName').innerHTML='Wortwerk<small>Dokumente: Word &amp; PDF</small>';
+  $('#docName').innerHTML='Wortwerk<small>Dokumente: Word, PDF &amp; Excel</small>';
   setTimeout(()=>{checkResume();loadMyTemplates();},600);
 }
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);}
@@ -2080,6 +2084,9 @@ $('#fileIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f
 async function openAny(buf,name){
   const b=new Uint8Array(buf.slice(0,5));const isPdf=/\.pdf$/i.test(name)||String.fromCharCode(...b)==='%PDF-';
   if(isPdf){try{await idbPut('handoff',{name,blob:new Blob([buf],{type:'application/pdf'}),time:Date.now()});location.href='pdf.html';}catch(e){toast('PDF konnte nicht übergeben werden');}return;}
+  let isXlsx=/\.(xlsx|xlsm)$/i.test(name);
+  if(!isXlsx&&!/\.(docx|dotx|docm)$/i.test(name)){try{const z=await JSZip.loadAsync(buf);isXlsx=!!z.file('xl/workbook.xml');}catch(e){}}
+  if(isXlsx){try{if(!/\.(xlsx|xlsm)$/i.test(name))name+='.xlsx';await idbPut('handoff',{name,blob:new Blob([buf]),time:Date.now()});location.href='xlsx.html';}catch(e){toast('Tabelle konnte nicht übergeben werden');}return;}
   await openDocx(buf,name);
 }
 $('#bNewBlank').onclick=()=>newFromTemplate('leer');

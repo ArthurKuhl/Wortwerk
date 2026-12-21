@@ -715,7 +715,7 @@ if(location.hash==='#scan'){const b=$('#sScan');b.classList.add('pri');$('#sOpen
   try{
     const d=await new Promise((res,rej)=>{const r=indexedDB.open('wortwerk',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
     const h=await new Promise(res=>{const t=d.transaction('docs');const q=t.objectStore('docs').get('handoff');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);});
-    if(h&&h.blob){await new Promise(res=>{const t=d.transaction('docs','readwrite');t.objectStore('docs').delete('handoff');t.oncomplete=res;t.onerror=res;});
+    if(h&&h.blob&&/\.pdf$/i.test(h.name||'')){await new Promise(res=>{const t=d.transaction('docs','readwrite');t.objectStore('docs').delete('handoff');t.oncomplete=res;t.onerror=res;});
       if(Date.now()-(h.time||0)<120000)await openPdf(await h.blob.arrayBuffer(),h.name);}
   }catch(e){console.warn(e);}
 })();
