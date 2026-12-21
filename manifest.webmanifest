@@ -1,5 +1,5 @@
 {
-  "name": "Wortwerk – Word, PDF & Excel",
+  "name": "Wortwerk – Dokumente & Werkzeuge",
   "short_name": "Wortwerk",
   "start_url": "./",
   "scope": "./",
@@ -39,7 +39,9 @@
             ".pdf",
             "application/pdf",
             ".xlsx",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ".zip",
+            "application/zip"
           ]
         }
       ]

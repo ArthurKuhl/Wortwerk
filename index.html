@@ -193,12 +193,17 @@ body.finding .toolbar{display:none}
   <div class="cards" style="margin-bottom:6px">
     <a class="card" href="xlsx.html" style="text-decoration:none;color:inherit"><span class="ic">📗</span><b>Tabellen</b><span>.xlsx öffnen, rechnen, Haushaltsbudget, Listen</span></a>
   </div>
+  <h3 class="lbl">Werkzeuge</h3>
+  <div class="cards" style="margin-bottom:6px">
+    <a class="card" href="zip.html" style="text-decoration:none;color:inherit"><span class="ic">📦</span><b>ZIP</b><span>entpacken, packen, mit Passwort</span></a>
+    <a class="card" href="zip.html#fotos" style="text-decoration:none;color:inherit"><span class="ic">🖼️</span><b>Fotos verkleinern</b><span>für Mail &amp; Messenger</span></a>
+  </div>
   <div id="myTplBox" style="display:none"><h3 class="lbl">Meine Vorlagen</h3><div class="cards" id="myTpl"></div></div>
   <h3 class="lbl">Word-Vorlagen</h3>
   <div class="cards" id="tplCards"></div>
 </main>
 <div id="doc" class="doc-only"></div>
-<input type="file" id="fileIn" accept=".docx,.dotx,.docm,.pdf,.xlsx,.xlsm,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+<input type="file" id="fileIn" accept=".docx,.dotx,.docm,.pdf,.xlsx,.xlsm,.zip,application/zip,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
 <input type="file" id="imgIn" accept="image/png,image/jpeg,image/gif,image/webp,image/*" hidden>
 <div id="toast"></div>
 
@@ -2083,6 +2088,7 @@ $('#fileIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f
 // PDF an das PDF-Modul übergeben, alles andere hier als Word öffnen
 async function openAny(buf,name){
   const b=new Uint8Array(buf.slice(0,5));const isPdf=/\.pdf$/i.test(name)||String.fromCharCode(...b)==='%PDF-';
+  if(/\.zip$/i.test(name)){try{await idbPut('handoff',{name,blob:new Blob([buf],{type:'application/zip'}),time:Date.now()});location.href='zip.html';}catch(e){toast('ZIP konnte nicht übergeben werden');}return;}
   if(isPdf){try{await idbPut('handoff',{name,blob:new Blob([buf],{type:'application/pdf'}),time:Date.now()});location.href='pdf.html';}catch(e){toast('PDF konnte nicht übergeben werden');}return;}
   let isXlsx=/\.(xlsx|xlsm)$/i.test(name);
   if(!isXlsx&&!/\.(docx|dotx|docm)$/i.test(name)){try{const z=await JSZip.loadAsync(buf);isXlsx=!!z.file('xl/workbook.xml');}catch(e){}}
@@ -2168,6 +2174,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&st.zip&&st
   if(new URLSearchParams(location.search).has('shared')&&'caches' in window){
     try{const c=await caches.open('wortwerk-shared');const r=await c.match('shared-file');
       if(r){const name=decodeURIComponent(r.headers.get('X-Name')||'Dokument.docx');const buf=await r.arrayBuffer();await c.delete('shared-file');history.replaceState(null,'',location.pathname);await openAny(buf,name);return;}}catch(e){}
+  }
+  if(new URLSearchParams(location.search).has('handoff')){
+    history.replaceState(null,'',location.pathname);
+    try{const h=await idbGet('handoff');if(h&&h.blob&&/\.(docx|dotx|docm)$/i.test(h.name)){await idbDel('handoff');await openDocx(await h.blob.arrayBuffer(),h.name);return;}}catch(e){}
   }
   checkResume();loadMyTemplates();
 })();

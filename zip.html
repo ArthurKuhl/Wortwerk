@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wortwerk ZIP</title>
+<meta name="theme-color" content="#5b3a99">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="zipcore.js"></script>
+<style>
+:root{--p:#5b3a99;--bg:#e8ebf0;--line:#d3d8e0;--txt:#1d2330}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+header.top{position:sticky;top:0;z-index:30;background:var(--p);color:#fff;display:flex;align-items:center;gap:6px;padding:8px 10px;min-height:52px}
+.top .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:16px}
+.top .name small{display:block;font-weight:400;font-size:11px;opacity:.8}
+.top button,.top a{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:9px;min-width:40px;height:38px;padding:0 10px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+main{max-width:720px;margin:0 auto;padding:18px 14px 110px}
+h1{margin:6px 0 4px;font-size:26px}
+p.sub{margin:0 0 20px;color:#5b6475}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 12px;text-align:left;cursor:pointer;min-height:96px;display:flex;flex-direction:column;align-items:flex-start}
+.card.pri{background:var(--p);color:#fff;border-color:var(--p)}
+.card b{display:block;font-size:15px;margin:4px 0 3px}
+.card span{font-size:12.5px;opacity:.8}
+.card .ic{font-size:24px;opacity:1}
+a.back{display:inline-block;margin-top:24px;color:#2b579a}
+.view{display:none}.view.on{display:block}
+.info{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;color:#4b5466;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.list{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.it{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #eef0f4;cursor:pointer}
+.it:last-child{border-bottom:0}
+.it .ic{font-size:22px;flex:none;width:28px;text-align:center}
+.it .nm{flex:1;min-width:0}
+.it .nm b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .nm small{color:#7a8394;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .sz{flex:none;font-size:13px;color:#6b7486;text-align:right}
+.it .x{flex:none;border:0;background:none;font-size:18px;color:#99a;cursor:pointer;padding:6px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.bar button{flex:1 1 140px;height:46px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:15px;cursor:pointer}
+.bar button.pri{background:var(--p);color:#fff;border-color:var(--p);font-weight:600}
+.bar button:disabled{opacity:.45}
+.opt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.opt label{display:block;font-size:13px;color:#5b6475;margin:8px 0 4px}
+.opt input[type=text],.opt input[type=password],.opt select{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:10px 14px;border:1px solid #ccd;border-radius:22px;background:#fff;cursor:pointer;font-size:14.5px}
+.chips button.on{background:var(--p);color:#fff;border-color:var(--p)}
+.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px}
+.hint{font-size:13.5px;color:#5b6475;line-height:1.45}
+.empty{padding:26px 14px;text-align:center;color:#7a8394}
+.prog{height:6px;background:#e3e0ee;border-radius:4px;overflow:hidden;margin:10px 0;display:none}
+.prog div{height:100%;width:0;background:var(--p);transition:width .2s}
+.modal-bg{position:fixed;inset:0;background:rgba(15,20,30,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:#fff;width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.modal-bg{align-items:center}.modal{border-radius:18px}}
+.modal h2{margin:0 0 12px;font-size:19px;word-break:break-word}
+.modal input[type=password],.modal input[type=text]{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px}
+.modal .row{display:flex;gap:8px;margin-top:16px}
+.modal .row button{flex:1;height:46px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:16px;cursor:pointer}
+.modal .row button.pri{background:var(--p);color:#fff;border-color:var(--p);font-weight:600}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:13px 6px;font-size:16px;border-bottom:1px solid #eef0f4;cursor:pointer}
+.prev img{max-width:100%;border-radius:8px}
+.prev pre{white-space:pre-wrap;word-break:break-word;background:#f6f7f9;border-radius:8px;padding:10px;font-size:13px;max-height:55vh;overflow:auto}
+.res{color:#1d7a46;font-weight:600}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222a38;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="index.html" title="Zur Startseite">⌂</a>
+  <div class="name" id="title">ZIP &amp; Fotos<small>packen · entpacken · verkleinern</small></div>
+  <button id="bBack" title="Zurück" style="display:none">←</button>
+</header>
+<main>
+<section class="view on" id="vStart">
+  <h1>📦 ZIP &amp; Fotos</h1>
+  <p class="sub">Alles passiert auf deinem Gerät – nichts wird hochgeladen.</p>
+  <div class="cards">
+    <button class="card pri" id="sOpen"><span class="ic">📂</span><b>ZIP öffnen</b><span>ansehen &amp; Dateien herausholen, auch mit Passwort</span></button>
+    <button class="card" id="sNew"><span class="ic">🗜️</span><b>ZIP erstellen</b><span>mehrere Dateien zu einer, optional mit Passwort</span></button>
+    <button class="card" id="sShrink"><span class="ic">🖼️</span><b>Fotos verkleinern</b><span>für Mail &amp; Messenger, z. B. 5 MB → 400 KB</span></button>
+  </div>
+  <a class="back" href="index.html">← zurück zur Startseite</a>
+</section>
+
+<section class="view" id="vOpen">
+  <div class="info" id="oInfo"></div>
+  <div class="bar"><button class="pri" id="oAll">⬇ Alle speichern</button><button id="oShareAll">📤 Alle teilen</button></div>
+  <div class="list" id="oList"></div>
+  <div class="prog" id="oProg"><div></div></div>
+</section>
+
+<section class="view" id="vNew">
+  <div class="bar"><button class="pri" id="nAdd">＋ Dateien wählen</button><button id="nAddImg">＋ Fotos</button><button id="nAddDir" style="display:none">＋ Ordner</button></div>
+  <div class="list" id="nList"><div class="empty">Noch keine Dateien gewählt.</div></div>
+  <div class="opt">
+    <label>Name der ZIP-Datei</label><input type="text" id="nName" value="Archiv">
+    <label>Passwortschutz</label>
+    <div class="chips" id="nMode"><button data-m="" class="on">kein</button><button data-m="aes">AES-256 (sicher)</button><button data-m="zipcrypto">einfach (öffnet überall)</button></div>
+    <div id="nPwBox" style="display:none"><label>Passwort</label><input type="password" id="nPw" autocomplete="new-password"><label>Passwort wiederholen</label><input type="password" id="nPw2" autocomplete="new-password">
+      <p class="hint" id="nModeHint"></p></div>
+    <label class="chk"><input type="checkbox" id="nShrink"> Fotos vorher verkleinern (für Mail)</label>
+  </div>
+  <div class="prog" id="nProg"><div></div></div>
+  <div class="bar"><button class="pri" id="nGo" disabled>🗜️ ZIP erstellen</button></div>
+  <div id="nResult"></div>
+</section>
+
+<section class="view" id="vShrink">
+  <div class="bar"><button class="pri" id="sAdd">＋ Fotos wählen</button></div>
+  <div class="opt">
+    <label>Größe</label>
+    <div class="chips" id="sPreset"><button data-p="1600" class="on">Mail (1600 px)</button><button data-p="1024">Klein (1024 px)</button><button data-p="2560">Groß (2560 px)</button><button data-p="0">Originalgröße</button></div>
+    <label>Qualität</label>
+    <div class="chips" id="sQual"><button data-q="0.9">hoch</button><button data-q="0.8" class="on">normal</button><button data-q="0.65">klein</button></div>
+  </div>
+  <div class="list" id="sList"><div class="empty">Noch keine Fotos gewählt.</div></div>
+  <div class="prog" id="sProg"><div></div></div>
+  <div class="bar" id="sBar" style="display:none"><button class="pri" id="sShare">📤 Teilen</button><button id="sSave">⬇ Speichern</button><button id="sZip">🗜️ Als ZIP</button></div>
+</section>
+</main>
+<input type="file" id="fZip" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+<input type="file" id="fAny" multiple hidden>
+<input type="file" id="fImgs" accept="image/*" multiple hidden>
+<input type="file" id="fDir" webkitdirectory multiple hidden>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const Z=window.WWZip;
+const st={zip:null,zipName:'',pw:null,files:[],shrunk:[],view:'vStart'};
+window.__zst=st;
+
+/* ---------- Helfer ---------- */
+let toastT;function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms);}
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+let curModal=null;
+function modal(html){closeModal();const bg=document.createElement('div');bg.className='modal-bg';bg.innerHTML=`<div class="modal">${html}</div>`;bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-close]'))closeModal();});document.body.appendChild(bg);curModal=bg;return bg;}
+function closeModal(){if(curModal){curModal.remove();curModal=null;}}
+function size(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(n<10240?1:0).replace('.',',')+' KB';return (n/1048576).toFixed(1).replace('.',',')+' MB';}
+const MIME={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',txt:'text/plain',csv:'text/csv',html:'text/html',json:'application/json',xml:'application/xml',mp3:'audio/mpeg',mp4:'video/mp4',zip:'application/zip',svg:'image/svg+xml'};
+const ext=n=>(n.split('.').pop()||'').toLowerCase();
+const mimeOf=n=>MIME[ext(n)]||'application/octet-stream';
+function icon(n,dir){if(dir)return '📁';const e=ext(n);return {pdf:'📕',docx:'📘',doc:'📘',xlsx:'📗',xls:'📗',pptx:'📙',jpg:'🖼️',jpeg:'🖼️',png:'🖼️',gif:'🖼️',webp:'🖼️',heic:'🖼️',txt:'📝',csv:'📝',zip:'📦',mp3:'🎵',mp4:'🎬',mov:'🎬'}[e]||'📄';}
+const base=n=>n.split('/').pop();
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);}
+async function shareFiles(files,title){
+  if(!(navigator.canShare&&navigator.canShare({files})))return false;
+  try{await navigator.share({files,title});}catch(e){if(e.name!=='AbortError')toast('Teilen ging nicht');}
+  return true;
+}
+function prog(id,frac){const p=$(id);p.style.display=frac===null?'none':'block';if(frac!==null)p.firstElementChild.style.width=Math.round(frac*100)+'%';}
+function show(v,title){
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));st.view=v;
+  $('#bBack').style.display=v==='vStart'?'none':'flex';
+  $('#title').innerHTML=title?esc(title)+'<small>'+({vOpen:'ZIP-Inhalt',vNew:'ZIP erstellen',vShrink:'Fotos verkleinern'}[v]||'')+'</small>':'ZIP &amp; Fotos<small>packen · entpacken · verkleinern</small>';
+  window.scrollTo(0,0);
+}
+$('#bBack').onclick=()=>show('vStart');
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('wortwerk',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function idbPut(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('docs','readwrite');t.objectStore('docs').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error);});}
+async function idbGet(k){const d=await idb();return new Promise(res=>{const t=d.transaction('docs');const q=t.objectStore('docs').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);});}
+async function idbDel(k){const d=await idb();return new Promise(res=>{const t=d.transaction('docs','readwrite');t.objectStore('docs').delete(k);t.oncomplete=res;t.onerror=res;});}
+
+/* ---------- ZIP öffnen ---------- */
+async function openZip(buf,name){
+  try{st.zip=Z.readZip(new Uint8Array(buf));}catch(e){return toast(e.message,4000);}
+  st.zipName=name;st.pw=null;
+  const files=st.zip.entries.filter(e=>!e.dir);
+  const total=files.reduce((s,e)=>s+e.usize,0),packed=files.reduce((s,e)=>s+e.csize,0);
+  const enc=files.some(e=>e.encrypted);const aes=files.some(e=>e.aes);
+  $('#oInfo').innerHTML=`<span>${files.length} Datei${files.length===1?'':'en'}</span>·<span>${size(total)} entpackt</span>·<span>${size(packed)} gepackt</span>${enc?`<span>· 🔒 Passwort${aes?' (AES)':''}</span>`:''}`;
+  const sorted=[...files].sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  $('#oList').innerHTML=sorted.length?sorted.map(e=>{const i=st.zip.entries.indexOf(e);const parts=e.name.split('/');const nm=parts.pop();
+    return `<div class="it" data-i="${i}"><span class="ic">${icon(nm)}</span><span class="nm"><b>${esc(nm)}${e.encrypted?' 🔒':''}</b>${parts.length?`<small>${esc(parts.join('/'))}/</small>`:''}</span><span class="sz">${size(e.usize)}</span></div>`;}).join(''):'<div class="empty">Die ZIP-Datei ist leer.</div>';
+  show('vOpen',name);
+  if(!Z.canStream)toast('Hinweis: Dieser Browser ist zu alt zum Entpacken',5000);
+}
+function askPw(retry){
+  return new Promise(res=>{
+    const m=modal(`<h2>🔒 Passwort</h2><p class="hint">${retry?'Das Passwort stimmt nicht – bitte nochmal.':'Diese ZIP-Datei ist mit einem Passwort geschützt.'}</p><input type="password" id="pw" autocomplete="off"><div class="row"><button data-close id="pwNo">Abbrechen</button><button class="pri" id="pwOk">Öffnen</button></div>`);
+    const inp=m.querySelector('#pw');setTimeout(()=>inp.focus(),50);
+    let done=false;const fin=v=>{if(done)return;done=true;closeModal();res(v);};
+    m.querySelector('#pwOk').onclick=()=>fin(inp.value);inp.onkeydown=e=>{if(e.key==='Enter')fin(inp.value);};
+    m.querySelector('#pwNo').onclick=()=>fin(null);
+    m.addEventListener('click',e=>{if(e.target===m)fin(null);});
+  });
+}
+async function getData(e){
+  for(let tries=0;tries<5;tries++){
+    try{return await Z.extract(st.zip,e,e.encrypted?st.pw:null);}
+    catch(err){
+      if(err.needPw||err.badPw){const pw=await askPw(!!err.badPw);if(pw===null)return null;st.pw=pw;continue;}
+      toast(base(e.name)+': '+err.message,4000);return null;
+    }
+  }
+  return null;
+}
+$('#oList').onclick=async ev=>{
+  const it=ev.target.closest('[data-i]');if(!it)return;const e=st.zip.entries[+it.dataset.i];const nm=base(e.name);const x=ext(nm);
+  const canOpen=['docx','pdf','xlsx','xlsm','zip'].includes(x);
+  const canPrev=['jpg','jpeg','png','gif','webp','svg','txt','csv','json','xml','md','log'].includes(x);
+  const m=modal(`<h2>${icon(nm)} ${esc(nm)}</h2><p class="hint">${size(e.usize)} · ${e.date.toLocaleDateString('de-DE')} ${e.date.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}${e.encrypted?' · 🔒':''}</p><div class="menu">
+    ${canOpen?'<button data-a="open">📂 In Wortwerk öffnen</button>':''}
+    ${canPrev?'<button data-a="prev">👁 Ansehen</button>':''}
+    <button data-a="save">⬇ Speichern</button>
+    ${navigator.canShare?'<button data-a="share">📤 Teilen</button>':''}</div><div class="row"><button data-close>Schließen</button></div>`);
+  m.querySelector('.menu').onclick=async c=>{
+    const b=c.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;closeModal();
+    const data=await getData(e);if(!data)return;const blob=new Blob([data],{type:mimeOf(nm)});
+    if(a==='save'){download(blob,nm);toast('Gespeichert: '+nm);}
+    else if(a==='share'){if(!await shareFiles([new File([blob],nm,{type:blob.type})],nm))download(blob,nm);}
+    else if(a==='open'){
+      if(x==='zip')return openZip(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),nm);
+      await idbPut('handoff',{name:nm,blob,time:Date.now()});
+      location.href=x==='pdf'?'pdf.html':x.startsWith('xls')?'xlsx.html':'index.html?handoff=1';
+    }else if(a==='prev'){
+      if(/^(jpg|jpeg|png|gif|webp|svg)$/.test(x)){const u=URL.createObjectURL(blob);modal(`<h2>${esc(nm)}</h2><div class="prev"><img src="${u}" alt=""></div><div class="row"><button data-close>Schließen</button></div>`);}
+      else{const t=new TextDecoder().decode(data.subarray(0,200000));modal(`<h2>${esc(nm)}</h2><div class="prev"><pre>${esc(t)}</pre></div><div class="row"><button data-close>Schließen</button></div>`);}
+    }
+  };
+};
+$('#oAll').onclick=async()=>{
+  const list=st.zip.entries.filter(e=>!e.dir);if(!list.length)return;
+  if(window.showDirectoryPicker){
+    let dir;try{dir=await showDirectoryPicker({mode:'readwrite'});}catch(e){return;}
+    let n=0;prog('#oProg',0);
+    for(const e of list){const data=await getData(e);if(!data){prog('#oProg',null);return;}
+      let d=dir;const parts=e.name.split('/');const fn=parts.pop();
+      for(const p of parts)if(p)d=await d.getDirectoryHandle(p,{create:true});
+      const fh=await d.getFileHandle(fn,{create:true});const w=await fh.createWritable();await w.write(data);await w.close();
+      prog('#oProg',++n/list.length);}
+    prog('#oProg',null);return toast(`${n} Dateien in den Ordner entpackt`);
+  }
+  if(list.length>1&&!confirm(`${list.length} Dateien werden einzeln in „Downloads“ gespeichert. Der Browser fragt evtl. einmal nach Erlaubnis für mehrere Downloads. Weiter?`))return;
+  let n=0;prog('#oProg',0);
+  for(const e of list){const data=await getData(e);if(!data)break;download(new Blob([data],{type:mimeOf(e.name)}),base(e.name));prog('#oProg',++n/list.length);await new Promise(r=>setTimeout(r,450));}
+  prog('#oProg',null);toast(`${n} Dateien gespeichert`);
+};
+$('#oShareAll').onclick=async()=>{
+  const list=st.zip.entries.filter(e=>!e.dir);
+  if(list.reduce((s,e)=>s+e.usize,0)>60e6)return toast('Zu groß zum Teilen – bitte einzeln oder „Alle speichern“');
+  const files=[];for(const e of list){const d=await getData(e);if(!d)return;files.push(new File([d],base(e.name),{type:mimeOf(e.name)}));}
+  if(!await shareFiles(files,st.zipName))toast('Teilen mehrerer Dateien geht hier nicht – bitte „Alle speichern“');
+};
+
+/* ---------- Fotos verkleinern ---------- */
+let preset=1600,quality=0.8;
+function loadImg(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob);const i=new Image();i.onload=()=>res({i,u});i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Format nicht lesbar'));};i.src=u;});}
+async function shrinkImage(file,maxPx,q){
+  const {i,u}=await loadImg(file);
+  const w0=i.naturalWidth,h0=i.naturalHeight;const k=maxPx?Math.min(1,maxPx/Math.max(w0,h0)):1;
+  const c=document.createElement('canvas');c.width=Math.round(w0*k);c.height=Math.round(h0*k);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
+  const name=base(file.name).replace(/\.[^.]+$/,'')+'_klein.jpg';
+  // Wenn das Ergebnis nicht kleiner ist, Original behalten
+  if(blob.size>=file.size)return {name:base(file.name),blob:file,w:w0,h:h0,orig:file.size,kept:true};
+  return {name,blob,w:c.width,h:c.height,orig:file.size};
+}
+let srcImgs=[];
+async function runShrink(){
+  if(!srcImgs.length)return;
+  st.shrunk=[];$('#sList').innerHTML='';prog('#sProg',0);$('#sBar').style.display='none';
+  let n=0;
+  for(const f of srcImgs){
+    try{const r=await shrinkImage(f,preset,quality);st.shrunk.push(r);
+      $('#sList').insertAdjacentHTML('beforeend',`<div class="it"><span class="ic">🖼️</span><span class="nm"><b>${esc(r.name)}</b><small>${r.w}×${r.h} px${r.kept?' · Original war schon klein':''}</small></span><span class="sz">${size(r.orig)} → <span class="res">${size(r.blob.size)}</span></span></div>`);}
+    catch(e){$('#sList').insertAdjacentHTML('beforeend',`<div class="it"><span class="ic">⚠️</span><span class="nm"><b>${esc(f.name)}</b><small>${esc(e.message)} (z. B. HEIC)</small></span></div>`);}
+    prog('#sProg',++n/srcImgs.length);
+  }
+  prog('#sProg',null);
+  const a=st.shrunk.reduce((s,r)=>s+r.orig,0),b=st.shrunk.reduce((s,r)=>s+r.blob.size,0);
+  if(st.shrunk.length){$('#sList').insertAdjacentHTML('beforeend',`<div class="it" style="cursor:default"><span class="ic">Σ</span><span class="nm"><b>Zusammen</b><small>${st.shrunk.length} Foto${st.shrunk.length>1?'s':''}</small></span><span class="sz">${size(a)} → <span class="res">${size(b)}</span> (−${Math.max(0,Math.round(100-b/a*100))} %)</span></div>`);$('#sBar').style.display='flex';}
+}
+$('#sAdd').onclick=()=>{$('#fImgs').dataset.for='shrink';$('#fImgs').click();};
+$('#sPreset').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;$('#sPreset').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));preset=+b.dataset.p;runShrink();};
+$('#sQual').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;$('#sQual').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));quality=+b.dataset.q;runShrink();};
+$('#sShare').onclick=async()=>{const fs=st.shrunk.map(r=>new File([r.blob],r.name,{type:'image/jpeg'}));if(!await shareFiles(fs,'Fotos'))toast('Teilen geht hier nicht – bitte speichern');};
+$('#sSave').onclick=async()=>{for(const r of st.shrunk){download(r.blob,r.name);await new Promise(x=>setTimeout(x,400));}toast(st.shrunk.length+' Fotos gespeichert');};
+$('#sZip').onclick=async()=>{
+  st.files=[];for(const r of st.shrunk)st.files.push({name:r.name,file:r.blob,size:r.blob.size});
+  $('#nName').value='Fotos';$('#nShrink').checked=false;renderNew();show('vNew','Neue ZIP');
+};
+
+/* ---------- ZIP erstellen ---------- */
+let mode='';
+function renderNew(){
+  $('#nList').innerHTML=st.files.length?st.files.map((f,i)=>`<div class="it" style="cursor:default"><span class="ic">${icon(f.name)}</span><span class="nm"><b>${esc(base(f.name))}</b>${f.name.includes('/')?`<small>${esc(f.name.slice(0,f.name.lastIndexOf('/')+1))}</small>`:''}</span><span class="sz">${size(f.size)}</span><button class="x" data-del="${i}" title="Entfernen">✕</button></div>`).join('')+
+    `<div class="it" style="cursor:default"><span class="ic">Σ</span><span class="nm"><b>${st.files.length} Datei${st.files.length>1?'en':''}</b></span><span class="sz">${size(st.files.reduce((s,f)=>s+f.size,0))}</span></div>`:'<div class="empty">Noch keine Dateien gewählt.</div>';
+  $('#nGo').disabled=!st.files.length;$('#nResult').innerHTML='';
+}
+$('#nList').onclick=e=>{const d=e.target.closest('[data-del]');if(d){st.files.splice(+d.dataset.del,1);renderNew();}};
+function addFiles(list,keepPath){
+  for(const f of list){let n=keepPath&&f.webkitRelativePath?f.webkitRelativePath:f.name;
+    let k=2;const stem=n.replace(/(\.[^./]+)?$/,''),ex=n.slice(stem.length);while(st.files.some(x=>x.name===n))n=stem+' ('+(k++)+')'+ex;
+    st.files.push({name:n,file:f,size:f.size});}
+  renderNew();
+}
+$('#nAdd').onclick=()=>$('#fAny').click();
+$('#nAddImg').onclick=()=>{$('#fImgs').dataset.for='new';$('#fImgs').click();};
+if('webkitdirectory' in document.createElement('input')&&!/Android|iPhone|iPad/i.test(navigator.userAgent))$('#nAddDir').style.display='';
+$('#nAddDir').onclick=()=>$('#fDir').click();
+$('#nMode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;$('#nMode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#nPwBox').style.display=mode?'block':'none';
+  $('#nModeHint').textContent=mode==='aes'?'Stark verschlüsselt (wie 7-Zip/WinRAR). Windows kann solche ZIPs ohne 7-Zip nicht öffnen – Android-Apps, Mac und Wortwerk schon.':'Öffnet sich auch mit Windows-Bordmitteln, ist aber nur ein leichter Schutz gegen neugierige Blicke – nicht für wirklich Vertrauliches.';
+  if(mode)setTimeout(()=>$('#nPw').focus(),50);};
+$('#nGo').onclick=async()=>{
+  if(!st.files.length)return;
+  const pw=$('#nPw').value;
+  if(mode){if(pw.length<4)return toast('Passwort bitte mit mindestens 4 Zeichen');if(pw!==$('#nPw2').value)return toast('Die Passwörter stimmen nicht überein');}
+  $('#nGo').disabled=true;prog('#nProg',0);
+  try{
+    const shrink=$('#nShrink').checked;const files=[];let i=0;
+    for(const f of st.files){
+      let name=f.name,data;
+      if(shrink&&/\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name)&&f.size>300000){try{const r=await shrinkImage(f.file,1600,0.8);name=f.name.replace(/[^/]+$/,r.name);data=new Uint8Array(await r.blob.arrayBuffer());}catch(e){}}
+      if(!data)data=new Uint8Array(await f.file.arrayBuffer());
+      files.push({name,data,date:f.file.lastModified?new Date(f.file.lastModified):new Date()});prog('#nProg',++i/st.files.length*0.4);
+    }
+    const blob=await Z.writeZip(files,{password:mode?pw:null,mode:mode||null,onProgress:(k,n)=>prog('#nProg',0.4+k/n*0.6)});
+    prog('#nProg',null);
+    const name=($('#nName').value.trim().replace(/[\\/:*?"<>|]/g,'')||'Archiv')+'.zip';
+    st.lastZip={blob,name};
+    $('#nResult').innerHTML=`<div class="opt"><b>✅ ${esc(name)}</b> – ${size(blob.size)}${mode?' · 🔒 '+(mode==='aes'?'AES-256':'mit Passwort'):''}<div class="bar"><button class="pri" id="rSave">⬇ Speichern</button>${navigator.canShare?'<button id="rShare">📤 Teilen</button>':''}</div></div>`;
+    $('#rSave').onclick=()=>{download(blob,name);toast('Gespeichert: '+name);};
+    if($('#rShare'))$('#rShare').onclick=async()=>{if(!await shareFiles([new File([blob],name,{type:'application/zip'})],name))download(blob,name);};
+    $('#nPw').value='';$('#nPw2').value='';
+  }catch(e){console.error(e);prog('#nProg',null);toast('Fehler: '+e.message,4000);}
+  $('#nGo').disabled=false;
+};
+
+/* ---------- Dateiauswahl ---------- */
+$('#sOpen').onclick=()=>$('#fZip').click();
+$('#sNew').onclick=()=>{st.files=[];renderNew();show('vNew','Neue ZIP');};
+$('#sShrink').onclick=()=>{srcImgs=[];st.shrunk=[];$('#sList').innerHTML='<div class="empty">Noch keine Fotos gewählt.</div>';$('#sBar').style.display='none';show('vShrink','Fotos');};
+$('#fZip').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)openZip(await f.arrayBuffer(),f.name);};
+$('#fAny').onchange=e=>{addFiles([...e.target.files]);e.target.value='';};
+$('#fDir').onchange=e=>{addFiles([...e.target.files],true);e.target.value='';};
+$('#fImgs').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+  if($('#fImgs').dataset.for==='shrink'){srcImgs=srcImgs.concat(fs);runShrink();}else addFiles(fs);};
+
+/* Übergabe von der Startseite */
+(async()=>{
+  if('serviceWorker' in navigator&&location.protocol==='https:'){try{await navigator.serviceWorker.register('sw.js');}catch(e){}}
+  if(location.hash==='#fotos')$('#sShrink').click();
+  try{const h=await idbGet('handoff');if(h&&h.blob&&/\.zip$/i.test(h.name)){await idbDel('handoff');if(Date.now()-(h.time||0)<120000)openZip(await h.blob.arrayBuffer(),h.name);}}catch(e){}
+})();
+</script>
+</body>
+</html>
