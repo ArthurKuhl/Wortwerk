@@ -117,7 +117,7 @@ body.finding .toolbar{display:none}
 <body class="leer">
 <header class="top">
   <button id="bHome" title="Startseite" class="doc-only">⌂</button>
-  <div class="name" id="docName">Wortwerk<small>Word-Dateien lesen &amp; schreiben</small></div>
+  <div class="name" id="docName">Wortwerk<small>Dokumente: Word &amp; PDF</small></div>
   <button id="bFind" class="doc-only" title="Suchen &amp; Ersetzen">🔍</button>
   <button id="bMode" class="doc-only" title="Lesen/Bearbeiten">✏️</button>
   <button id="bSave" class="doc-only" title="Speichern">💾</button>
@@ -178,18 +178,23 @@ body.finding .toolbar{display:none}
 
 <main id="start">
   <h1>📄 Wortwerk</h1>
-  <p class="sub">Word-Dateien (.docx) öffnen, lesen, bearbeiten und neu erstellen.</p>
+  <p class="sub">Word- und PDF-Dateien öffnen, lesen, bearbeiten und neu erstellen.</p>
   <div id="resume"><button id="bResume"></button></div>
   <div class="big">
     <button id="bOpen">📂 Datei öffnen</button>
     <button id="bNewBlank" class="alt">＋ Leeres Dokument</button>
   </div>
+  <h3 class="lbl">PDF</h3>
+  <div class="cards" style="margin-bottom:6px">
+    <a class="card" href="pdf.html" style="text-decoration:none;color:inherit"><span class="ic">📕</span><b>PDF-Werkzeuge</b><span>öffnen, ausfüllen, unterschreiben, zusammenfügen</span></a>
+    <a class="card" href="pdf.html#scan" style="text-decoration:none;color:inherit"><span class="ic">📷</span><b>Fotos → PDF</b><span>Briefe &amp; Belege abfotografieren</span></a>
+  </div>
   <div id="myTplBox" style="display:none"><h3 class="lbl">Meine Vorlagen</h3><div class="cards" id="myTpl"></div></div>
-  <h3 class="lbl">Vorlagen</h3>
+  <h3 class="lbl">Word-Vorlagen</h3>
   <div class="cards" id="tplCards"></div>
 </main>
 <div id="doc" class="doc-only"></div>
-<input type="file" id="fileIn" accept=".docx,.dotx,.docm,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+<input type="file" id="fileIn" accept=".docx,.dotx,.docm,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
 <input type="file" id="imgIn" accept="image/png,image/jpeg,image/gif,image/webp,image/*" hidden>
 <div id="toast"></div>
 
@@ -2052,7 +2057,7 @@ function showStart(){
   if(st.zip&&st.changed&&!confirm('Ungespeicherte Änderungen bleiben als „Weiterarbeiten“ erhalten. Zur Startseite?'))return;
   if(st.zip)scheduleAutosave(true);
   document.body.classList.add('leer');document.body.classList.remove('lesen','in-table');$('#start').style.display='';root.innerHTML='';
-  $('#docName').innerHTML='Wortwerk<small>Word-Dateien lesen &amp; schreiben</small>';
+  $('#docName').innerHTML='Wortwerk<small>Dokumente: Word &amp; PDF</small>';
   setTimeout(()=>{checkResume();loadMyTemplates();},600);
 }
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);}
@@ -2070,7 +2075,13 @@ function modal(html){
 function closeModal(){if(curModal){curModal.remove();curModal=null;}}
 
 $('#bOpen').onclick=()=>$('#fileIn').click();
-$('#fileIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)await openDocx(await f.arrayBuffer(),f.name);};
+$('#fileIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)await openAny(await f.arrayBuffer(),f.name);};
+// PDF an das PDF-Modul übergeben, alles andere hier als Word öffnen
+async function openAny(buf,name){
+  const b=new Uint8Array(buf.slice(0,5));const isPdf=/\.pdf$/i.test(name)||String.fromCharCode(...b)==='%PDF-';
+  if(isPdf){try{await idbPut('handoff',{name,blob:new Blob([buf],{type:'application/pdf'}),time:Date.now()});location.href='pdf.html';}catch(e){toast('PDF konnte nicht übergeben werden');}return;}
+  await openDocx(buf,name);
+}
 $('#bNewBlank').onclick=()=>newFromTemplate('leer');
 $('#tplCards').innerHTML=Object.entries(TEMPLATES).filter(([k])=>k!=='leer').map(([k,t])=>`<button class="card" data-tpl="${k}"><span class="ic">${t.ic}</span><b>${t.title}</b><span>${t.desc}</span></button>`).join('');
 $('#tplCards').onclick=e=>{const c=e.target.closest('[data-tpl]');if(c)newFromTemplate(c.dataset.tpl);};
@@ -2149,7 +2160,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&st.zip&&st
   if('serviceWorker' in navigator&&location.protocol==='https:'){try{await navigator.serviceWorker.register('sw.js');}catch(e){}}
   if(new URLSearchParams(location.search).has('shared')&&'caches' in window){
     try{const c=await caches.open('wortwerk-shared');const r=await c.match('shared-file');
-      if(r){const name=decodeURIComponent(r.headers.get('X-Name')||'Dokument.docx');const buf=await r.arrayBuffer();await c.delete('shared-file');history.replaceState(null,'',location.pathname);await openDocx(buf,name);return;}}catch(e){}
+      if(r){const name=decodeURIComponent(r.headers.get('X-Name')||'Dokument.docx');const buf=await r.arrayBuffer();await c.delete('shared-file');history.replaceState(null,'',location.pathname);await openAny(buf,name);return;}}catch(e){}
   }
   checkResume();loadMyTemplates();
 })();
